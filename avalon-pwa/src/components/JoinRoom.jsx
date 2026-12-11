@@ -1,39 +1,17 @@
 import { useState } from 'react';
-import { db } from '../firebase';
-import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { join } from '../game';
+import { updateRoom } from '../room';
 
-export default function JoinRoom({ setView, name, setCode }) {
+export default function JoinRoom({ setView, user, setCode }) {
   const [inputCode, setInputCode] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleJoin = async () => {
     if (!inputCode.trim()) return alert("Code required!");
     setIsProcessing(true);
-    
-    const code = inputCode.toUpperCase();
-    const roomRef = doc(db, 'rooms', code);
-    const roomSnap = await getDoc(roomRef);
 
-    if (roomSnap.exists()) {
-      const data = roomSnap.data();
-      const alreadyInRoom = data.players.some(p => p.name === name);
-      
-      if (!alreadyInRoom) {
-        if (data.players.length >= data.settings.playerCount) {
-          alert("The realm is already full!");
-          setIsProcessing(false);
-          return;
-        }
-        await updateDoc(roomRef, {
-          players: arrayUnion({ name: name, isHost: false, isReady: false })
-        });
-      }
-      
-      setCode(code);
-      setView('LOBBY');
-    } else {
-      alert("Realm not found!");
-    }
+    const code = inputCode.trim().toUpperCase();
+    if (await updateRoom(code, d => join(d, user.name, user.uid))) return setCode(code);
     setIsProcessing(false);
   };
 

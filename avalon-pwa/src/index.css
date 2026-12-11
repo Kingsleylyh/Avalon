@@ -5,48 +5,103 @@ body {
   background-image: radial-gradient(circle at center, #292524 0%, #0c0a09 100%);
   color: #fef3c7; 
   margin: 0;
+  color-scheme: dark;
   overscroll-behavior-y: contain; /* prevents pull-to-refresh on mobile */
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-/* Dungeon Rampage Style Chunky Buttons */
+/* Engraved Roman capitals; Chinese falls through to a Song/Ming serif */
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/cinzel.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@theme {
+  --font-engraved: "Cinzel", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+
+/* Metal plaque: concave corners cut by mask, rim on the element, enamel face on ::before */
+.btn-game,
+.btn-game::before {
+  --cut: 10px;
+  mask:
+    radial-gradient(circle at 0 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) 0 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) 100% 0 / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 0 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) 0 100% / calc(50% + 1px) calc(50% + 1px) no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) 100% 100% / calc(50% + 1px) calc(50% + 1px) no-repeat;
+}
 .btn-game {
-  @apply relative block w-full py-4 font-black uppercase tracking-widest text-center transition-all rounded-xl cursor-pointer;
-  background: linear-gradient(to bottom, #d97706, #b45309);
-  color: #fffbeb;
-  border: 2px solid #f59e0b;
-  border-bottom: 6px solid #78350f;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
-  box-shadow: 0 4px 6px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.3);
+  --rim: linear-gradient(#fff0b8, #a8741f 45%, #6b4310 55%, #e2b455);
+  --face: linear-gradient(#e9c062, #c48a2a 55%, #9c6718);
+  --ink: #241403;
+  --engrave: rgba(255, 240, 190, 0.45);
+  @apply relative isolate block w-full min-h-14 px-6 py-3 font-engraved font-bold text-lg tracking-wider text-center cursor-pointer;
+  background: var(--rim);
+  color: var(--ink);
+  text-shadow: 0 1px 0 var(--engrave);
+  transition: filter 180ms ease-out, transform 120ms ease-out;
+}
+.btn-game::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: var(--face);
+}
+.btn-game:hover {
+  filter: brightness(1.12);
 }
 .btn-game:active {
-  border-bottom-width: 2px;
-  transform: translateY(4px);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.1);
+  transform: translateY(2px);
+  filter: brightness(0.9);
+}
+/* The mask clips outlines, so focus is drawn inside the plaque */
+.btn-game:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -8px;
+}
+.btn-game:disabled {
+  filter: grayscale(0.8) brightness(0.6);
+  cursor: not-allowed;
 }
 
 .btn-game-secondary {
-  background: linear-gradient(to bottom, #475569, #334155);
-  border-color: #94a3b8;
-  border-bottom-color: #0f172a;
+  --face: linear-gradient(#2d5590, #1b3868 55%, #11264b);
+  --ink: #f6e6b8;
+  --engrave: rgba(0, 0, 0, 0.7);
 }
 
 .btn-game-danger {
-  background: linear-gradient(to bottom, #dc2626, #991b1b);
-  border-color: #f87171;
-  border-bottom-color: #450a0a;
+  --face: linear-gradient(#9c2a22, #741710 55%, #4d0c08);
+  --ink: #f6e6b8;
+  --engrave: rgba(0, 0, 0, 0.7);
 }
 
-/* Medieval Stone Panels */
+/* Dark oak panel with a gilt edge */
 .panel-game {
-  @apply bg-stone-900 border-4 border-stone-700 rounded-xl p-5;
-  box-shadow: inset 0 0 20px rgba(0,0,0,0.9), 0 10px 15px -3px rgba(0,0,0,0.5);
+  @apply p-6 text-[#eadfc4];
+  background: linear-gradient(#211812, #120d09);
+  border: 1px solid #a8741f;
+  outline: 1px solid #5a3b12;
+  outline-offset: -6px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.8);
 }
 
-/* Deep Dungeon Input Fields */
 .input-game {
-  @apply w-full p-4 rounded-lg bg-stone-950 border-2 border-stone-800 text-amber-100 placeholder-stone-600 focus:outline-none focus:border-amber-600 font-bold tracking-wide transition-colors;
-  box-shadow: inset 0 4px 8px rgba(0,0,0,0.8);
+  @apply w-full min-h-12 px-4 py-2 text-lg text-center font-semibold text-[#f6e6b8] placeholder-[#a8997a];
+  background: rgba(10, 7, 5, 0.8);
+  border: 1px solid #8a6a35;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9);
+  transition: border-color 180ms ease-out;
+}
+.input-game:focus {
+  outline: 2px solid #e9c062;
+  outline-offset: 1px;
+}
+.input-game[aria-invalid="true"] {
+  border-color: #f08a7b;
 }
 
 /* Custom Checkbox (Hiding the default ugly one) */

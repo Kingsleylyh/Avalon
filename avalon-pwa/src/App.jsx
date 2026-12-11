@@ -1,47 +1,85 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LanguageProvider } from './LanguageContext';
-import { db } from './firebase';
+import { auth, db } from './firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { toPlayer } from './auth';
 import Home from './components/Home';
 import JoinRoom from './components/JoinRoom';
 import CreateRoom from './components/CreateRoom';
 import Lobby from './components/Lobby';
 import GameBoard from './components/GameBoard';
 
+const Loading = () => (
+  <div className="flex flex-col items-center justify-center h-full bg-[#0a0f16]">
+    <div className="w-12 h-12 border-4 border-stone-700 border-t-amber-500 rounded-full animate-spin mb-4" />
+    <p className="text-amber-500 font-bold tracking-widest animate-pulse uppercase">Entering Realm...</p>
+  </div>
+);
+
 export default function App() {
-  const [currentView, setCurrentView] = useState('HOME');
-  const [playerName, setPlayerName] = useState('');
-  const [roomCode, setRoomCode] = useState('');
+  const [currentView, setCurrentView] = useState('HOME'); // screens outside a room
+  const [user, setUser] = useState(undefined); // undefined until Firebase has checked for a saved sign-in
+  // Remembered, so closing or refreshing the app mid-game brings the player straight back
+  const [roomCode, setRoomCode] = useState(() => localStorage.getItem('avalon_room') || '');
   const [roomData, setRoomData] = useState(null);
 
+  const stopUpdates = useRef(null);
+
+  // Updates stop at once, so whoever closes the realm isn't told that it dissolved
+  const exitRoom = () => {
+    stopUpdates.current?.();
+    setRoomCode('');
+    setRoomData(null);
+    setCurrentView('HOME');
+  };
+
+  useEffect(() => onAuthStateChanged(auth, (u) => setUser(toPlayer(u))), []);
+
   useEffect(() => {
-    if (roomCode) {
-      const unsubscribe = onSnapshot(doc(db, 'rooms', roomCode), (docSnap) => {
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          setRoomData(data);
-          if (data.status === 'LOBBY') setCurrentView('LOBBY');
-          if (['REVEAL', 'TEAM_PROPOSAL', 'VOTING', 'QUEST', 'ASSASSIN', 'GAME_OVER'].includes(data.status)) {
-            setCurrentView('GAME');
-          }
-        } else {
-          alert("Realm dissolved.");
-          setCurrentView('HOME');
-        }
-      });
-      return () => unsubscribe();
-    }
+    if (roomCode) localStorage.setItem('avalon_room', roomCode);
+    else localStorage.removeItem('avalon_room');
   }, [roomCode]);
+
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!roomCode || !uid) return;
+    stopUpdates.current = onSnapshot(doc(db, 'rooms', roomCode), (docSnap) => {
+      if (!docSnap.exists()) {
+        alert("Realm dissolved.");
+        exitRoom();
+        return;
+      }
+      const data = docSnap.data();
+      // A remembered code can belong to a realm this account has no seat in
+      if (data.players.some(p => p.id === uid)) setRoomData(data);
+      else exitRoom();
+    }, (e) => {
+      console.error(e);
+      alert('Could not open the realm. Please try again.');
+      exitRoom();
+    });
+    return stopUpdates.current;
+  }, [roomCode, uid]);
+
+  const renderScreen = () => {
+    if (user === undefined) return <Loading />;
+    if (!user) return <Home setView={setCurrentView} user={null} setUser={setUser} />;
+    if (roomCode) {
+      if (!roomData) return <Loading />;
+      const Room = roomData.status === 'LOBBY' ? Lobby : GameBoard;
+      return <Room onLeave={exitRoom} roomCode={roomCode} roomData={roomData} playerName={user.name} />;
+    }
+    if (currentView === 'JOIN') return <JoinRoom setView={setCurrentView} user={user} setCode={setRoomCode} />;
+    if (currentView === 'CREATE') return <CreateRoom setView={setCurrentView} user={user} setCode={setRoomCode} />;
+    return <Home setView={setCurrentView} user={user} setUser={setUser} />;
+  };
 
   return (
     <LanguageProvider>
       <div className="min-h-screen bg-[#0a0f16] flex justify-center font-sans text-stone-200 selection:bg-cyan-900">
-        <div className="w-full max-w-md bg-[#111827] h-screen overflow-hidden shadow-2xl relative border-x border-[#1e293b] flex flex-col">
-          {currentView === 'HOME' && <Home setView={setCurrentView} name={playerName} setName={setPlayerName} />}
-          {currentView === 'JOIN' && <JoinRoom setView={setCurrentView} name={playerName} setCode={setRoomCode} />}
-          {currentView === 'CREATE' && <CreateRoom setView={setCurrentView} name={playerName} setCode={setRoomCode} />}
-          {currentView === 'LOBBY' && <Lobby setView={setCurrentView} roomCode={roomCode} roomData={roomData} playerName={playerName} />}
-          {currentView === 'GAME' && <GameBoard roomCode={roomCode} roomData={roomData} playerName={playerName} />}
+        <div className="w-full max-w-md bg-[#111827] h-dvh overflow-hidden shadow-2xl relative border-x border-[#1e293b] flex flex-col">
+          {renderScreen()}
         </div>
       </div>
     </LanguageProvider>

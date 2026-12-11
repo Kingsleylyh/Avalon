@@ -1,0 +1,10 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Signed-in players only. No "list", so rooms can be opened only by someone who has the code.
+    match /rooms/{code} {
+      allow get, create, update, delete: if request.auth != null;
+    }
+  }
+}
