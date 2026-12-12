@@ -165,45 +165,58 @@ test('Continue screens do not wait for players who left', () => {
   let d;
   d = newGame(5);
   d = { ...d, status: 'VOTING', voteRevealed: true, votes: {}, voteAcks: [] };
-  assert.equal(apply(d, g.leave(d, d.players[d.leaderIndex].name)).status, 'TEAM_PROPOSAL', 'leader left on the vote result');
+  d = apply(d, g.leave(d, d.players[d.leaderIndex].name));
+  assert.equal(d.status, 'VOTING', 'the bot clicks Continue, after a pause');
+  assert.equal(apply(d, g.botStep(d)).status, 'TEAM_PROPOSAL');
+  d = newGame(5);
   d = { ...d, status: 'QUEST', questRevealed: true, questCards: [], questSubmitted: [], questAcks: names(5).slice(1) };
   assert.equal(apply(d, g.leave(d, 'P0.x')).status, 'TEAM_PROPOSAL');
 });
 
-test('the host can continue without missing players', () => {
-  const asHost = (d, i) => ({ ...d, players: d.players.map((p, j) => ({ ...p, isHost: i === j })) });
-  const skip = (d, i) => {
-    const host = i === 0 ? 1 : 0;
-    return apply(asHost(d, host), g.continueWithout(asHost(d, host), d.players[host].name, d.players[i].name));
-  };
-  const base = newGame(7, { ladyOfTheLake: true });
-  assert.equal(g.continueWithout(asHost(base, 0), 'P1.x', 'P2.x'), null, 'only the host');
+test('a bot plays for players who left, at random but within the rules', () => {
+  for (let run = 0; run < 200; run++) {
+    let d = newGame(7, { ladyOfTheLake: true, targeting: run % 2 === 0 });
+    // three players leave; the others always approve, play Success and continue
+    for (const name of names(7).slice(0, 3)) d = apply(d, g.leave(d, name));
+    assert.deepEqual(d.chat.slice(-3).map(m => m.kind), ['left', 'left', 'left']);
+    const here = d.players.filter(p => !p.hasLeft).map(p => p.name);
+    for (let turn = 0; turn < 300 && d.status !== 'GAME_OVER'; turn++) {
+      const bot = g.botStep(d);
+      if (bot) { d = apply(d, bot); continue; }
+      if (d.status === 'TEAM_PROPOSAL') {
+        const size = g.QUEST_SIZES[7][d.round - 1]; // a present leader proposes, as the board does
+        d = apply(d, { proposedTeam: names(7).slice(0, size), status: 'VOTING', votes: {}, voteRevealed: false, voteAcks: [] });
+      } else if (d.status === 'VOTING' && !d.voteRevealed) {
+        for (const n of here) if (!Object.hasOwn(d.votes, n)) d = apply(d, g.castVote(d, n, 'Approve'));
+      } else if (d.status === 'VOTING') d = apply(d, g.ackVote(d, d.players[d.leaderIndex].name));
+      else if (d.status === 'QUEST' && !d.questRevealed) {
+        for (const n of d.proposedTeam) if (here.includes(n) && !d.questSubmitted.includes(n)) d = apply(d, g.playQuestCard(d, n, 'Success'));
+      } else if (d.status === 'QUEST') { for (const n of here) d = apply(d, g.ackQuest(d, n)); }
+      else if (d.status === 'LADY') { d = apply(d, g.ladyExamine(d, d.ladyHolder, g.ladyTargets(d)[0])); d = apply(d, g.ladyPass(d, d.ladyHolder)); }
+      else if (d.status === 'ASSASSIN') d = apply(d, g.assassinate(d, g.striker(d), g.assassinTargets(d)[0]));
+      else assert.fail(`${d.status} waits on players who left`);
+    }
+    assert.equal(d.status, 'GAME_OVER', `run ${run} got stuck`);
+  }
+});
 
-  // the leader's turn passes on, and comes round past them
-  const L = base.leaderIndex;
-  assert.equal(skip(base, L).leaderIndex, (L + 1) % 7);
+test('a Good bot never fails a quest', () => {
+  let d = newGame(5);
+  const good = d.players.find(p => p.side === 'Good').name;
+  d = apply(d, g.leave(d, good));
+  d = { ...d, status: 'QUEST', proposedTeam: [good], questCards: [], questSubmitted: [], questRevealed: false, questAcks: [] };
+  for (let i = 0; i < 50; i++) assert.deepEqual(g.botStep(d).questCards, ['Success']);
+});
 
-  // the vote is decided by those who are here: 3 of 6 is a tie
-  let d = { ...base, status: 'VOTING', votes: {}, voteRevealed: false, voteAcks: [], proposedTeam: names(7).slice(0, 2) };
-  for (let i = 0; i < 6; i++) d = apply(d, g.castVote(d, `P${i}.x`, i < 3 ? 'Approve' : 'Reject'));
-  assert.equal(d.voteRevealed, false);
-  d = skip(d, 6);
-  assert.equal(d.voteRevealed, true);
-  assert.equal(g.teamApproved(d.votes), false);
-
-  // a missing quest member sends the choice back to the leader, with no rejection counted
-  d = { ...base, status: 'QUEST', proposedTeam: ['P0.x', 'P1.x'], questCards: [], questSubmitted: [], questRevealed: false, questAcks: [] };
-  d = skip(d, 1);
-  assert.deepEqual([d.status, d.proposedTeam, d.voteTrack], ['TEAM_PROPOSAL', [], 0]);
-  assert.equal(g.join(d, 'P1.x', 'P1.x').players[1].absent, false);
-
-  // Lady and Assassin
-  d = { ...base, status: 'LADY', ladyTarget: null };
-  assert.equal(skip(d, d.players.findIndex(p => p.name === d.ladyHolder)).status, 'TEAM_PROPOSAL');
-  d = { ...base, status: 'ASSASSIN' };
-  d = skip(d, d.players.findIndex(p => p.role === 'Assassin'));
-  assert.equal(d.status, 'ASSASSIN');
-  assert.equal(d.players.find(p => p.name === g.striker(d)).side, 'Evil');
-  for (const p of d.players.filter(p => p.side === 'Evil' && !p.absent)) d = { ...d, ...g.takeOverHost(d, d.players.find(q => q.side === 'Good').name), players: d.players.map(q => q.name === p.name ? { ...q, absent: true } : q) };
-  assert.equal(g.advance(d).winner, 'Good');
+test('chat: messages are trimmed, capped and announce joins', () => {
+  let d = { status: 'LOBBY', settings: { playerCount: 5 }, players: [{ name: 'A', id: '1', isHost: true }] };
+  assert.equal(g.say(d, 'A', '   '), null);
+  d = apply(d, g.say(d, 'A', '  hi  '));
+  assert.equal(d.chat[0].text, 'hi');
+  assert.equal(g.say(d, 'A', 'x'.repeat(500)).chat[1].text.length, 200);
+  for (let i = 0; i < 120; i++) d = apply(d, g.say(d, 'A', String(i)));
+  assert.equal(d.chat.length, 100);
+  d = apply(d, g.join(d, 'B', '2'));
+  assert.equal(d.chat.at(-1).name + d.chat.at(-1).kind, 'Bjoined');
+  assert.equal(g.join(d, 'B', '2').chat, undefined, 'no announcement when already seated');
 });

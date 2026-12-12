@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { db } from '../firebase';
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import {
-  QUEST_SIZES, ackQuest, ackRole, ackVote, assassinTargets, assassinate, castVote, computeKnowledge, continueWithout,
-  failsNeeded, join, ladyExamine, ladyPass, ladyTargets, leave, playQuestCard, questAvailable, questResult as resultOf,
-  striker, takeOverHost, teamApproved,
+  QUEST_SIZES, ackQuest, ackRole, ackVote, assassinTargets, assassinate, castVote, botStep, computeKnowledge,
+  failsNeeded, ladyExamine, ladyPass, ladyTargets, leave, playQuestCard, questAvailable, questResult as resultOf,
+  striker, teamApproved,
 } from '../game';
 import { updateRoom } from '../room';
 import { useLanguage } from '../LanguageContext';
 import RoleList from './RoleList';
 import SpecialRules from './SpecialRules';
-import { CloseIcon, SettingsIcon } from './Controls';
+import { BackButton, CloseIcon, SettingsIcon } from './Controls';
+import Chat from './Chat';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const ROLE_IMAGES = {
@@ -217,10 +218,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const currentRound    = roomData.round;
   const requiredKnights = QUEST_SIZES[settings.playerCount][currentRound - 1];
   const numPlayers      = roomData.players.length;
-  const playing         = roomData.players.filter(p => !p.absent).length;
-  const hostName        = roomData.players.find(p => p.isHost)?.name;
-  // Left, and the host hasn't yet chosen to continue without them
-  const missing         = status === 'GAME_OVER' ? [] : roomData.players.filter(p => p.hasLeft && !p.absent);
+  const playing         = roomData.players.filter(p => !p.hasLeft).length;
   const radius          = 130;
   const { knownEvil, knownBlue } = computeKnowledge(me, roomData.players);
   const hasSpecialRules = settings.ladyOfTheLake || settings.targeting;
@@ -304,6 +302,15 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     }
   }, [roomData.questRevealed, roomData.status]);
 
+  // ── Bot: the host's phone plays the turns of anyone who left ─────────────────
+  const botTurn = !!botStep(roomData);
+  useEffect(() => {
+    if (!isHost || !botTurn) return;
+    // Give people time to read a vote result before the bot moves the table on
+    const timer = setTimeout(() => updateRoom(roomCode, botStep), roomData.voteRevealed ? 5000 : 1500);
+    return () => clearTimeout(timer);
+  }, [isHost, botTurn, roomCode, status, roomData.voteRevealed, roomData.leaderIndex, roomData.round]);
+
   // ── Actions ───────────────────────────────────────────────────────────────
   const play = (move, ...args) => updateRoom(roomCode, d => move(d, playerName, ...args));
 
@@ -352,7 +359,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       const isProposed   = questTeam.includes(p.name);
       const isLeaderIcon = roomData.players[roomData.leaderIndex].name === p.name;
       const isSelf       = p.name === playerName;
-      const isDisconnected = p.hasLeft || p.absent;
+      const isDisconnected = p.hasLeft;
       const hasVoted     = roomData.status === 'VOTING'  && votedNames.includes(p.name);
       const hasQuestDone = roomData.status === 'QUEST'   && questDone.includes(p.name);
 
@@ -702,29 +709,10 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                 </button>
               )}
             </div>
-            {status !== 'GAME_OVER' && (isHost ? (
-              <div className="mb-6">
-                <p className="label-game">Someone missing?</p>
-                <p className="text-[#a8997a] text-xs mb-2">Continue without them. They can return at any time.</p>
-                {roomData.players.filter(p => p.name !== playerName).map(p => (
-                  <div key={p.name} className="flex items-center justify-between gap-2 min-h-11">
-                    <span className="text-sm truncate">{p.name}{p.hasLeft && ' (left)'}</span>
-                    {p.absent
-                      ? <span className="text-xs text-[#a8997a]">Playing without</span>
-                      : <button onClick={() => play(continueWithout, p.name)} aria-label={`Continue without ${p.name}`} className="chip-game !text-xs">Continue without</button>}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mb-6">
-                <p className="text-[#a8997a] text-xs mb-2">{hostName} is the host. If they have disappeared, you can take over.</p>
-                <button onClick={() => play(takeOverHost)} className="chip-game w-full">Become host</button>
-              </div>
-            ))}
             <button onClick={handleLeaveRealm} className="btn-game btn-game-secondary">
               Leave Realm
             </button>
-            <p className="text-[#a8997a] text-xs mt-2 text-center">Your seat is kept, so you can rejoin with the room code.</p>
+            <p className="text-[#a8997a] text-xs mt-2 text-center">A bot plays your turns until you rejoin with the room code.</p>
             {isHost && (
               <button onClick={endGame} className="btn-game btn-game-danger mt-4">
                 End Game for Everyone
@@ -741,7 +729,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       {renderQuestRevealOverlay()}
 
       {/* ── VOTING card-choice overlay (shown before voting) ── */}
-      {roomData.status === 'VOTING' && !alreadyVoted && !showVoteReveal && !me.absent && (
+      {roomData.status === 'VOTING' && !alreadyVoted && !showVoteReveal && (
         <CardChoiceOverlay
           title="Cast Your Vote"
           subtitle={`Quest ${currentRound} · Team: ${(roomData.proposedTeam || []).join(', ')}`}
@@ -755,7 +743,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       )}
 
       {/* ── QUEST card-choice overlay (only for team members) ── */}
-      {roomData.status === 'QUEST' && isOnQuestTeam && !alreadyQuested && !showQuestReveal && !me.absent && (
+      {roomData.status === 'QUEST' && isOnQuestTeam && !alreadyQuested && !showQuestReveal && (
         <CardChoiceOverlay
           title="Play Your Card"
           subtitle="Choose wisely — your choice is secret"
@@ -772,7 +760,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
       {/* Top bar */}
       <div className="relative z-[45] px-3 pt-3 flex justify-between items-center">
-        <span className="w-11" />
+        <BackButton onClick={() => setShowSettings(true)} />
         <button
           onClick={() => navigator.clipboard.writeText(roomCode).then(() => setCopied(true), () => {})}
           aria-label={`Room code ${roomCode}, tap to copy`}
@@ -808,25 +796,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       <div className={`relative z-20 bg-[linear-gradient(#211812,#120d09)] border-t border-[#a8741f] px-4 pt-4 pb-5 shadow-[0_-10px_20px_rgba(0,0,0,0.8)] flex flex-col justify-start
         ${roomData.status === 'REVEAL' ? 'min-h-[220px]' : 'min-h-[130px]'}`}>
 
-        {me.absent && (
-          <div className="mb-3 pb-3 border-b border-[#5a3b12] text-center">
-            <p className="text-sm mb-2">The game carried on without you.</p>
-            <button onClick={() => play(join, me.id)} className="btn-game">I’m back</button>
-          </div>
-        )}
-        {missing.map(p => (
-          <div key={p.name} className="mb-3 pb-3 border-b border-[#5a3b12] text-center text-sm">
-            <span className="text-[#e9c062] font-bold">{p.name}</span> has left.{' '}
-            {isHost ? (
-              <>
-                Wait for them to rejoin, or:
-                <button onClick={() => play(continueWithout, p.name)} className="chip-game w-full mt-2">
-                  Continue without {p.name}
-                </button>
-              </>
-            ) : <>Waiting for them to rejoin, or for <span className="text-[#e9c062] font-bold">{hostName}</span> to continue without them.</>}
-          </div>
-        ))}
+        <Chat roomCode={roomCode} roomData={roomData} playerName={playerName} />
 
         {roomData.status === 'REVEAL' && renderRevealPanel()}
 

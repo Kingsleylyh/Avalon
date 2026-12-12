@@ -14,8 +14,8 @@ export const CloseIcon = () => icon(<path d="M6 6l12 12M18 6L6 18" />);
 export function BackButton({ onClick }) {
   const { t } = useLanguage();
   return (
-    <button onClick={onClick} aria-label={t('back')} className="icon-btn">
-      {icon(<path d="M15 5l-7 7 7 7" />)}
+    <button onClick={onClick} aria-label={t('back')} className="icon-btn !text-3xl font-black rotate-180">
+      <span aria-hidden="true">⮑</span>
     </button>
   );
 }

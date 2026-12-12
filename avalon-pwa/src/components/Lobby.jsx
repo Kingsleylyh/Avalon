@@ -4,6 +4,7 @@ import { updateRoom } from '../room';
 import { useLanguage } from '../LanguageContext';
 import { BackButton, Settings } from './Controls';
 import SpecialRules from './SpecialRules';
+import Chat from './Chat';
 
 export default function Lobby({ roomCode, roomData, playerName, onLeave }) {
   const { t } = useLanguage();
@@ -80,7 +81,8 @@ export default function Lobby({ roomCode, roomData, playerName, onLeave }) {
 
       <div className="flex-1 min-h-6" />
 
-      <div className="px-6 pb-8">
+      <div className="relative px-6 pb-8">
+        <Chat roomCode={roomCode} roomData={roomData} playerName={playerName} />
         {me?.isHost && canStart(roomData) ? (
           <button onClick={() => updateRoom(roomCode, start)} className="btn-game">Begin the Quest</button>
         ) : (
