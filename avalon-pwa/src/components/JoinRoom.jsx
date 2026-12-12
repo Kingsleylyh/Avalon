@@ -1,52 +1,50 @@
 import { useState } from 'react';
 import { join } from '../game';
 import { updateRoom } from '../room';
+import { useLanguage } from '../LanguageContext';
+import { BackButton } from './Controls';
 
 export default function JoinRoom({ setView, user, setCode }) {
+  const { t } = useLanguage();
   const [inputCode, setInputCode] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const code = inputCode.trim().toUpperCase();
 
-  const handleJoin = async () => {
-    if (!inputCode.trim()) return alert("Code required!");
+  const handleJoin = async (e) => {
+    e.preventDefault();
     setIsProcessing(true);
-
-    const code = inputCode.trim().toUpperCase();
     if (await updateRoom(code, d => join(d, user.name, user.uid))) return setCode(code);
     setIsProcessing(false);
   };
 
   return (
-    <div className="flex flex-col h-full px-4 pt-6 bg-[#0a0f16]">
-      <div className="flex items-center justify-between mb-8 pb-4 border-b-2 border-stone-800">
-        <button onClick={() => setView('HOME')} className="text-stone-400 hover:text-cyan-500 font-bold uppercase tracking-wider text-sm">◀ Flee</button>
-        <h2 className="text-2xl font-black text-cyan-500 tracking-widest uppercase font-serif drop-shadow-lg">Enter Realm</h2>
-        <div className="w-12"></div>
+    <div className="screen-game px-6 pt-3 pb-8">
+      <div className="flex items-center -mx-3">
+        <BackButton onClick={() => setView('HOME')} />
+        <h2 className="title-game flex-1 text-center pr-11">{t('joinRealm')}</h2>
       </div>
 
-      <div className="space-y-6">
-        <div className="bg-[#111827] border-2 border-stone-800 rounded-xl p-4 shadow-[inset_0_4px_8px_rgba(0,0,0,0.8)]">
-          <label className="text-xs text-cyan-600/80 font-black uppercase tracking-widest mb-2 block">Secret Code</label>
-          <input 
-            type="text" 
-            placeholder="XYZ1" 
-            value={inputCode}
-            onChange={(e) => setInputCode(e.target.value)}
-            className="w-full bg-transparent text-center text-3xl text-stone-200 placeholder-stone-600 focus:outline-none focus:text-cyan-400 font-black tracking-[0.2em] uppercase" 
-          />
-        </div>
-      </div>
-      
-      <div className="flex-1"></div>
-      
-      <div className="pb-8">
-        <button 
-          onClick={handleJoin} 
-          disabled={isProcessing} 
-          className="w-full py-4 bg-gradient-to-r from-cyan-600 to-cyan-400 text-white font-black uppercase tracking-widest rounded-xl border-b-4 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all disabled:opacity-50"
-        >
-          {isProcessing ? "Breaching..." : "Breach the Gates"}
+      <form onSubmit={handleJoin} className="flex flex-col flex-1">
+        <label htmlFor="room-code" className="label-game block text-center mt-[20vh] mb-2">Room code</label>
+        <input
+          id="room-code"
+          type="text"
+          placeholder="XYZ1"
+          maxLength={4}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck="false"
+          value={inputCode}
+          onChange={(e) => setInputCode(e.target.value)}
+          className="input-game font-engraved !text-3xl !min-h-16 tracking-[0.3em] uppercase"
+        />
+        <p className="text-center text-sm text-[#a8997a] mt-2">Ask the host for the 4-character code.</p>
+
+        <div className="flex-1 min-h-8" />
+        <button type="submit" disabled={isProcessing || !code} className="btn-game btn-game-secondary">
+          {isProcessing ? 'Joining…' : t('joinRealm')}
         </button>
-      </div>
+      </form>
     </div>
   );
 }

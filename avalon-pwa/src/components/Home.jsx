@@ -1,14 +1,11 @@
-import { useRef } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useLanguage } from '../LanguageContext';
 import Login from './Login';
-
-const ICON_BUTTON = 'w-11 h-11 flex items-center justify-center text-[#e9c062] hover:text-[#fff0b8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e9c062]';
+import { Settings } from './Controls';
 
 export default function Home({ setView, user, setUser }) {
-  const { language, setLanguage, t } = useLanguage();
-  const settingsRef = useRef(null);
+  const { t } = useLanguage();
 
   return (
     <div className="relative h-full bg-[#0b0806]">
@@ -52,41 +49,11 @@ export default function Home({ setView, user, setUser }) {
         </div>
       </div>
 
-      <button onClick={() => settingsRef.current.showModal()} aria-label={t('settingsTitle')} className={`absolute top-3 right-3 ${ICON_BUTTON}`}>
-        <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
-          <circle cx="16" cy="7" r="3" />
-          <circle cx="8" cy="17" r="3" />
-        </svg>
-      </button>
-
-      <dialog ref={settingsRef} aria-labelledby="settings-title" className="panel-game m-auto w-[calc(100%-3rem)] max-w-80 backdrop:bg-black/75">
-        <div className="flex items-center justify-between mb-4">
-          <h2 id="settings-title" className="font-engraved font-bold text-xl text-[#e9c062]">{t('settingsTitle')}</h2>
-          <button onClick={() => settingsRef.current.close()} aria-label={t('close')} className={ICON_BUTTON}>
-            <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-
-        <p className="mb-2 text-base">{t('language')}</p>
-        <div className="space-y-3">
-          {[['en', 'english'], ['zh', 'chinese']].map(([code, label]) => (
-            <button
-              key={code}
-              onClick={() => setLanguage(code)}
-              aria-pressed={language === code}
-              className={`btn-game ${language === code ? '' : 'btn-game-secondary'}`}
-            >
-              {t(label)}
-            </button>
-          ))}
-          {user && (
-            <button onClick={() => { settingsRef.current.close(); signOut(auth); }} className="btn-game btn-game-danger !mt-8">{t('signOut')}</button>
-          )}
-        </div>
-      </dialog>
+      <div className="absolute top-3 right-3">
+        <Settings>
+          {user && <button onClick={() => signOut(auth)} className="btn-game btn-game-danger">{t('signOut')}</button>}
+        </Settings>
+      </div>
     </div>
   );
 }

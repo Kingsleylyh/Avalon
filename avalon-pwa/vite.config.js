@@ -7,14 +7,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: { navigateFallbackDenylist: [/\.pdf$/] },
       manifest: {
         name: 'Avalon Online',
         short_name: 'Avalon',
         theme_color: '#111827',
         background_color: '#111827',
-        display: 'standalone', // Makes it look like a native app
+        display: 'standalone', 
         icons: [
-          // You'll need to generate a 192x192 and 512x512 logo later
           {
             src: '/icon-192x192.png',
             sizes: '192x192',

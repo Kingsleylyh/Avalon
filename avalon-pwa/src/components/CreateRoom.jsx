@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { BackButton } from './Controls';
 import { OPTIONAL_ROLES, buildRoles, evilSlotsLeft, percivalNeedsCover, presetsFor, sideOf } from '../game';
 
 // ─── Character image map ────────────────────────────────────────────────────
@@ -21,10 +22,6 @@ const SPECIAL_RULES = [
 ];
 
 const randomCode = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-
-const choiceStyle = (on) => on
-  ? 'border-amber-400 bg-amber-950/60 text-amber-300'
-  : 'border-stone-700 bg-stone-900/60 text-stone-300 hover:border-stone-500';
 
 // ─── Character card ──────────────────────────────────────────────────────────
 function CharCard({ role, isFixed = false }) {
@@ -100,35 +97,24 @@ export default function CreateRoom({ setView, user, setCode }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0f16]">
+    <div className="screen-game !overflow-hidden">
 
       {/* Header */}
-      <div className="flex items-center px-4 pt-6 pb-3">
-        <button
-          onClick={() => setView('HOME')}
-          aria-label="Back"
-          className="text-amber-500 text-3xl font-black hover:text-amber-400 transition-colors rotate-180 mr-4"
-        >
-          ⮑
-        </button>
-        <h2 className="text-amber-500 font-black tracking-widest uppercase text-base flex-1 text-center pr-8">
-          Forge Your Realm
-        </h2>
+      <div className="flex items-center px-3 pt-3 pb-2">
+        <BackButton onClick={() => setView('HOME')} />
+        <h2 className="title-game flex-1 text-center pr-11">Forge Your Realm</h2>
       </div>
 
       {/* Player count selector */}
       <div className="px-4 mb-4">
-        <p className="text-stone-400 text-sm font-bold mb-2 text-center">Number of Knights</p>
+        <p className="label-game mb-2 text-center">Number of Knights</p>
         <div className="flex justify-between gap-1.5">
           {[5, 6, 7, 8, 9, 10].map(num => (
             <button
               key={num}
               onClick={() => handlePlayerCount(num)}
               aria-pressed={playerCount === num}
-              className={`flex-1 py-2.5 flex items-center justify-center font-black text-base transition-all rounded-lg border-2
-                ${playerCount === num
-                  ? 'bg-amber-500 border-amber-300 text-stone-900 shadow-[0_0_12px_rgba(245,158,11,0.55)]'
-                  : 'bg-stone-800 border-stone-700 text-stone-400 hover:bg-stone-700 hover:border-stone-500'}`}
+              className="chip-game flex-1 font-engraved !text-lg font-bold"
             >
               {num}
             </button>
@@ -138,14 +124,14 @@ export default function CreateRoom({ setView, user, setCode }) {
 
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-6">
         <section>
-          <h3 className="text-sm font-bold text-amber-500 mb-2">Suggested line-ups</h3>
+          <h3 className="label-game mb-2">Suggested line-ups</h3>
           <div className="flex flex-wrap gap-2">
             {presetsFor(playerCount).map(preset => (
               <button
                 key={preset.label}
                 onClick={() => setOptional(preset.roles)}
                 aria-pressed={isPreset(preset)}
-                className={`min-h-11 px-3 rounded-lg border-2 text-sm font-bold transition-colors ${choiceStyle(isPreset(preset))}`}
+                className="chip-game"
               >
                 {preset.label}
               </button>
@@ -154,8 +140,8 @@ export default function CreateRoom({ setView, user, setCode }) {
         </section>
 
         <section>
-          <h3 className="text-sm font-bold text-amber-500">Or choose the special roles</h3>
-          <p className="text-xs text-stone-400 mb-2">Merlin and the Assassin are always in play.</p>
+          <h3 className="label-game">Or choose the special roles</h3>
+          <p className="text-xs text-[#a8997a] mb-2">Merlin and the Assassin are always in play.</p>
           <div className="grid grid-cols-4 gap-2">
             {OPTIONAL_ROLES.map(role => {
               const on = optional.includes(role);
@@ -165,7 +151,7 @@ export default function CreateRoom({ setView, user, setCode }) {
                   onClick={() => toggleRole(role)}
                   disabled={!on && evilFull && sideOf(role) === 'Evil'}
                   aria-pressed={on}
-                  className={`flex flex-col items-center py-2 rounded-lg border-2 transition-colors disabled:opacity-35 ${choiceStyle(on)}`}
+                  className="chip-game flex flex-col items-center py-2"
                 >
                   <CharCard role={role} />
                   <span className="text-xs font-bold mt-1">{on ? 'In play' : 'Add'}</span>
@@ -173,13 +159,13 @@ export default function CreateRoom({ setView, user, setCode }) {
               );
             })}
           </div>
-          {evilFull && <p className="text-xs text-stone-400 mt-2">All Evil seats are filled. Remove an Evil role to swap in another.</p>}
+          {evilFull && <p className="text-xs text-[#a8997a] mt-2">All Evil seats are filled. Remove an Evil role to swap in another.</p>}
           {needCover && <p role="alert" className="text-sm text-red-300 mt-2">With 5 players, Percival needs Morgana or Mordred in play too.</p>}
         </section>
 
         <section>
-          <h3 className="text-sm font-bold text-amber-500 mb-2">Everyone in this game</h3>
-          <div className="flex gap-3 rounded-xl border-2 border-stone-700 bg-stone-900/60 p-3">
+          <h3 className="label-game mb-2">Everyone in this game</h3>
+          <div className="card-game flex gap-3 p-3">
             {['Good', 'Evil'].map(side => {
               const team = roles.filter(r => sideOf(r) === side);
               return (
@@ -195,20 +181,20 @@ export default function CreateRoom({ setView, user, setCode }) {
         </section>
 
         <section>
-          <h3 className="text-sm font-bold text-amber-500">Optional rules</h3>
-          <p className="text-xs text-stone-400 mb-2">Every player gets a how-to-play popup when one is on.</p>
+          <h3 className="label-game">Optional rules</h3>
+          <p className="text-xs text-[#a8997a] mb-2">Every player gets a how-to-play popup when one is on.</p>
           <div className="space-y-2">
             {SPECIAL_RULES.map(({ key, label, hint }) => (
-              <label key={key} className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors ${choiceStyle(special[key])}`}>
+              <label key={key} className="chip-game flex items-center gap-3 !p-3">
                 <input
                   type="checkbox"
                   checked={special[key]}
                   onChange={(e) => setSpecial({ ...special, [key]: e.target.checked })}
-                  className="w-5 h-5 flex-shrink-0 accent-amber-500"
+                  className="w-5 h-5 flex-shrink-0 accent-[#e9c062]"
                 />
                 <span>
                   <span className="block text-sm font-bold">{label}</span>
-                  <span className="block text-xs text-stone-400">{hint}</span>
+                  <span className="block text-xs font-normal text-[#a8997a]">{hint}</span>
                 </span>
               </label>
             ))}
@@ -217,11 +203,11 @@ export default function CreateRoom({ setView, user, setCode }) {
       </div>
 
       {/* Create button */}
-      <div className="px-4 pb-8 pt-2">
+      <div className="px-4 pb-8 pt-3 border-t border-[#5a3b12]">
         <button
           onClick={handleCreate}
           disabled={isProcessing || needCover}
-          className="w-full py-4 bg-gradient-to-b from-amber-400 to-amber-700 text-stone-900 font-black uppercase tracking-widest border-2 border-amber-300 rounded shadow-[0_0_15px_rgba(245,158,11,0.5)] hover:shadow-[0_0_25px_rgba(245,158,11,0.8)] hover:brightness-110 transition-all active:scale-95 disabled:opacity-50"
+          className="btn-game"
         >
           {isProcessing ? 'Forging Realm…' : 'Complete'}
         </button>

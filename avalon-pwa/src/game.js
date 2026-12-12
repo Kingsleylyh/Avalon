@@ -171,7 +171,7 @@ export const castVote = (d, name, vote) =>
     : null;
 
 export const ackVote = (d, name) =>
-  d.status === 'VOTING' && d.voteRevealed && !d.voteAcks.includes(name) ? { voteAcks: [...d.voteAcks, name] } : null;
+  d.status === 'VOTING' && d.voteRevealed && d.players[d.leaderIndex].name === name && !d.voteAcks.includes(name) ? { voteAcks: [...d.voteAcks, name] } : null;
 
 export function playQuestCard(d, name, card) {
   const me = d.players.find(p => p.name === name);
@@ -233,7 +233,8 @@ function nextStep(d) {
   if (d.status === 'VOTING' && !d.voteRevealed)
     return d.players.every(p => p.absent || Object.hasOwn(d.votes, p.name)) ? { voteRevealed: true, voteAcks: [] } : {};
 
-  if (d.status === 'VOTING' && everyoneContinued(d.voteAcks)) {
+  const leader = d.players[d.leaderIndex];
+  if (d.status === 'VOTING' && (leader.hasLeft || leader.absent || d.voteAcks.includes(leader.name))) {
     if (teamApproved(d.votes))
       return { status: 'QUEST', voteRevealed: false, questCards: [], questSubmitted: [], questRevealed: false, questAcks: [] };
     const voteTrack = d.voteTrack + 1;

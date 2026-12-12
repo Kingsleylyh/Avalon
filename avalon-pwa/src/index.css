@@ -104,6 +104,55 @@ body {
   border-color: #f08a7b;
 }
 
+.icon-btn {
+  @apply w-11 h-11 flex-shrink-0 flex items-center justify-center text-[#e9c062] hover:text-[#fff0b8] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e9c062];
+}
+
+/* Inner screens: the round-table hall, dimmed so the controls stay readable */
+.screen-game {
+  @apply relative flex flex-col h-full overflow-y-auto text-[#eadfc4];
+  background: linear-gradient(rgba(11, 8, 6, 0.82), #0b0806 60%), url("/homepage-bg.jpg") top / cover;
+}
+
+.title-game {
+  @apply font-engraved font-bold text-xl text-[#e9c062];
+}
+
+.label-game {
+  @apply font-engraved font-semibold text-base text-[#f0dca8];
+}
+
+/* Oak tile for choices; selected state comes from aria-pressed or a ticked checkbox inside */
+.chip-game {
+  @apply min-h-11 px-3 border text-sm font-semibold transition-colors cursor-pointer;
+  background: rgba(20, 14, 9, 0.85);
+  border-color: #5a3b12;
+  color: #d8c69a;
+}
+.chip-game:hover {
+  border-color: #a8741f;
+}
+.chip-game[aria-pressed="true"],
+.chip-game:has(:checked) {
+  border-color: #e9c062;
+  color: #fff0b8;
+  background: linear-gradient(rgba(156, 103, 24, 0.45), rgba(60, 38, 10, 0.6));
+  box-shadow: inset 0 0 0 1px #e9c062;
+}
+.chip-game:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.chip-game:focus-visible {
+  outline: 2px solid #e9c062;
+  outline-offset: 2px;
+}
+
+.card-game {
+  background: rgba(20, 14, 9, 0.85);
+  border: 1px solid #5a3b12;
+}
+
 /* Custom Checkbox (Hiding the default ugly one) */
 .checkbox-game {
   @apply w-7 h-7 appearance-none rounded border-2 border-stone-600 bg-stone-950 cursor-pointer checked:bg-amber-600 checked:border-amber-400 transition-colors relative;

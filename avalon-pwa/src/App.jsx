@@ -4,6 +4,7 @@ import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { toPlayer } from './auth';
+import { bgm } from './music';
 import Home from './components/Home';
 import JoinRoom from './components/JoinRoom';
 import CreateRoom from './components/CreateRoom';
@@ -40,6 +41,15 @@ export default function App() {
     if (roomCode) localStorage.setItem('avalon_room', roomCode);
     else localStorage.removeItem('avalon_room');
   }, [roomCode]);
+
+  const inGame = !!roomData && roomData.status !== 'LOBBY';
+  useEffect(() => {
+    if (inGame) return bgm.pause();
+    const start = () => bgm.play().catch(() => {});
+    start();
+    document.addEventListener('pointerdown', start, { once: true }); // browsers block sound until the first tap
+    return () => document.removeEventListener('pointerdown', start);
+  }, [inGame]);
 
   const uid = user?.uid;
   useEffect(() => {

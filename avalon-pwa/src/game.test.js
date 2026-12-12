@@ -22,8 +22,9 @@ function vote(d, approvals) {
   d = { ...d, status: 'VOTING', votes: {}, voteRevealed: false, voteAcks: [] };
   d.players.forEach((p, i) => { d = apply(d, g.castVote(d, p.name, i < approvals ? 'Approve' : 'Reject')); });
   assert.equal(d.voteRevealed, true);
-  for (const p of d.players) d = apply(d, g.ackVote(d, p.name));
-  return d;
+  const leader = d.players[d.leaderIndex].name;
+  for (const p of d.players) if (p.name !== leader) assert.equal(g.ackVote(d, p.name), null, 'only the leader continues');
+  return apply(d, g.ackVote(d, leader));
 }
 function quest(d, fails) {
   const size = g.QUEST_SIZES[d.players.length][d.round - 1];
@@ -163,7 +164,9 @@ test('leaving: lobby seats are freed, the host seat passes on, and the last one 
 test('Continue screens do not wait for players who left', () => {
   let d;
   d = newGame(5);
-  d = { ...d, status: 'VOTING', voteRevealed: true, votes: {}, voteAcks: names(5).slice(1) };
+  d = { ...d, status: 'VOTING', voteRevealed: true, votes: {}, voteAcks: [] };
+  assert.equal(apply(d, g.leave(d, d.players[d.leaderIndex].name)).status, 'TEAM_PROPOSAL', 'leader left on the vote result');
+  d = { ...d, status: 'QUEST', questRevealed: true, questCards: [], questSubmitted: [], questAcks: names(5).slice(1) };
   assert.equal(apply(d, g.leave(d, 'P0.x')).status, 'TEAM_PROPOSAL');
 });
 

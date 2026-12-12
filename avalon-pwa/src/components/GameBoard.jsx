@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { db } from '../firebase';
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import {
@@ -10,6 +10,7 @@ import { updateRoom } from '../room';
 import { useLanguage } from '../LanguageContext';
 import RoleList from './RoleList';
 import SpecialRules from './SpecialRules';
+import { CloseIcon, SettingsIcon } from './Controls';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const ROLE_IMAGES = {
@@ -117,7 +118,7 @@ function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, c
         style={{ width: w, height: h }}
       >
         <div className={`card-inner rounded-xl border-2
-          ${selected ? 'border-amber-400' : 'border-stone-600'}
+          ${selected ? 'border-[#e9c062]' : 'border-[#5a3b12]'}
           ${flipped  ? 'flipped' : ''}`}>
           <div className="card-face card-back">
             <img src={backSrc} alt="back" className="w-full h-full object-cover" />
@@ -130,7 +131,7 @@ function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, c
       {/* Fixed-height label area — enough room so scale-125 never overlaps */}
       <div className="flex items-center justify-center" style={{ height: 32, marginTop: 8 }}>
         <span className={`text-[10px] font-black uppercase tracking-widest transition-colors text-center leading-tight
-          ${selected ? 'text-amber-400' : 'text-stone-400'}`}>
+          ${selected ? 'text-[#e9c062]' : 'text-[#a8997a]'}`}>
           {selected ? 'Tap again\nto confirm' : label}
         </span>
       </div>
@@ -159,8 +160,8 @@ function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) 
   return (
     <div className="absolute inset-0 z-40 flex flex-col items-center justify-center fade-scrim"
          style={{ background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(4px)' }}>
-      <p className="text-amber-500 font-black text-lg uppercase tracking-widest mb-1">{title}</p>
-      {subtitle && <p className="text-stone-400 text-xs mb-8 tracking-wide">{subtitle}</p>}
+      <p className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">{title}</p>
+      {subtitle && <p className="text-[#d8c69a] text-sm mb-8 px-6 text-center">{subtitle}</p>}
       <div className={`flex items-center justify-center ${choices.length === 1 ? '' : 'gap-10'}`}>
         {choices.map((c, i) => (
           <div key={c.value} className="card-drop" style={{ animationDelay: `${i * 80}ms`, animationFillMode: 'both' }}>
@@ -177,7 +178,7 @@ function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) 
           </div>
         ))}
       </div>
-      <p className="text-stone-500 text-[10px] mt-6 uppercase tracking-widest">Tap once to select · Tap again to confirm</p>
+      <p className="text-[#a8997a] text-xs mt-6">Tap once to select · Tap again to confirm</p>
     </div>
   );
 }
@@ -188,8 +189,8 @@ export default function GameBoard(props) {
   if (!roomData?.players?.length) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-[#0a0f16]">
-        <div className="w-12 h-12 border-4 border-stone-700 border-t-amber-500 rounded-full animate-spin mb-4" />
-        <p className="text-amber-500 font-bold tracking-widest animate-pulse uppercase">Rejoining Realm...</p>
+        <div className="w-12 h-12 border-4 border-stone-700 border-t-[#e9c062] rounded-full animate-spin mb-4" />
+        <p className="font-engraved font-bold text-[#e9c062] motion-safe:animate-pulse">Rejoining Realm…</p>
       </div>
     );
   }
@@ -211,7 +212,8 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const { t } = useLanguage();
   const { settings, status } = roomData;
   const isHost          = me.isHost;
-  const isLeader        = roomData.players[roomData.leaderIndex].name === playerName;
+  const leaderName      = roomData.players[roomData.leaderIndex].name;
+  const isLeader        = leaderName === playerName;
   const currentRound    = roomData.round;
   const requiredKnights = QUEST_SIZES[settings.playerCount][currentRound - 1];
   const numPlayers      = roomData.players.length;
@@ -233,7 +235,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const [showSettings,    setShowSettings]    = useState(false);
   const [showRules,       setShowRules]       = useState(false);
   const [picked,          setPicked]          = useState(null);
-  const [volume,          setVolume]          = useState(0.3);
+  const [copied,          setCopied]          = useState(false);
   // Vote reveal
   const [showVoteReveal,  setShowVoteReveal]  = useState(false);
   const [voteSummary,     setVoteSummary]     = useState(null);
@@ -244,7 +246,6 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const [questResult,     setQuestResult]     = useState(null);
 
   const hasAcknowledged = me.hasAcknowledged;
-  const audioRef = useRef(null);
 
   // Inject styles once
   useEffect(() => {
@@ -254,22 +255,6 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     s.textContent = GLOBAL_STYLES;
     document.head.appendChild(s);
   }, []);
-
-  // ── Audio ─────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    audioRef.current = new Audio('/bgm.mp3');
-    audioRef.current.loop = true;
-    audioRef.current.volume = volume;
-    const p = audioRef.current.play();
-    if (p) p.catch(() => {});
-    return () => { audioRef.current?.pause(); };
-  }, []);
-
-  const handleVolumeChange = (e) => {
-    const val = parseFloat(e.target.value);
-    setVolume(val);
-    if (audioRef.current) audioRef.current.volume = val;
-  };
 
   // ── Vote reveal trigger — stays open until the status moves on ──────────
   useEffect(() => {
@@ -371,7 +356,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       const hasVoted     = roomData.status === 'VOTING'  && votedNames.includes(p.name);
       const hasQuestDone = roomData.status === 'QUEST'   && questDone.includes(p.name);
 
-      let borderClass = 'border-stone-400', glowClass = '';
+      let borderClass = 'border-[#8a6a35]', glowClass = '';
       if (isSelf) {
         borderClass = me.side === 'Evil' ? 'border-red-500' : 'border-blue-400';
         glowClass   = me.side === 'Evil' ? 'shadow-[0_0_12px_rgba(220,38,38,0.7)]' : 'shadow-[0_0_12px_rgba(59,130,246,0.6)]';
@@ -398,7 +383,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
             else if (canTeam) toggleTeamMember(p.name);
           }}
           className={`absolute flex flex-col items-center transition-all
-            ${isPicked ? 'scale-110 drop-shadow-[0_0_15px_#f59e0b]' : isProposed ? 'scale-110 drop-shadow-[0_0_15px_#06b6d4]' : 'scale-100'}
+            ${isPicked ? 'scale-110 drop-shadow-[0_0_15px_#f87171]' : isProposed ? 'scale-110 drop-shadow-[0_0_15px_#e9c062]' : 'scale-100'}
             ${targets.length && !isTarget ? 'opacity-50' : ''}
             ${isDisconnected ? 'opacity-65' : ''}
             ${isTarget || canTeam ? 'cursor-pointer' : 'cursor-default'}`}
@@ -422,9 +407,9 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
           <div className={`w-14 h-14 rounded-full border-[3px] ${borderClass} ${glowClass} relative overflow-hidden`}>
             <img src={avatarSrc} alt={p.name} className="w-full h-full object-cover object-top" />
-            {isProposed && <div className="absolute inset-0 bg-cyan-500/30" />}
+            {isProposed && <div className="absolute inset-0 bg-[#e9c062]/25" />}
           </div>
-          <span className="bg-black/80 text-stone-200 text-[10px] px-2 py-0.5 rounded mt-1 border border-stone-600 font-bold truncate max-w-[70px]">
+          <span className="bg-black/85 text-[#f0dca8] text-[11px] px-2 py-0.5 mt-1 border border-[#5a3b12] font-semibold truncate max-w-[70px]">
             {p.name}
           </span>
         </div>
@@ -438,17 +423,17 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       const res = (roomData.missionResults || [])[i];
       const cur = currentRound === i + 1;
       if (res === 'Success') return (
-        <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.6)] ${cur ? 'ring-2 ring-amber-400 animate-pulse' : ''}`}>
+        <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.6)] ${cur ? 'ring-2 ring-[#e9c062] motion-safe:animate-pulse' : ''}`}>
           <img src="/BlueIndicator.png" alt="Success" className="w-full h-full object-cover" />
         </div>
       );
       if (res === 'Fail') return (
-        <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.6)] ${cur ? 'ring-2 ring-amber-400 animate-pulse' : ''}`}>
+        <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.6)] ${cur ? 'ring-2 ring-[#e9c062] motion-safe:animate-pulse' : ''}`}>
           <img src="/RedIndicator.png" alt="Fail" className="w-full h-full object-cover" />
         </div>
       );
       return (
-        <div key={i} className={`w-8 h-8 rounded-full border-2 border-stone-500 bg-stone-800 flex items-center justify-center text-xs font-bold text-stone-300 ${cur ? 'ring-2 ring-amber-400 animate-pulse' : ''}`}>
+        <div key={i} className={`w-8 h-8 rounded-full border-2 border-[#8a6a35] bg-[#1a120b] flex items-center justify-center text-xs font-bold text-[#f0dca8] ${cur ? 'ring-2 ring-[#e9c062] motion-safe:animate-pulse' : ''}`}>
           {req}
         </div>
       );
@@ -467,14 +452,14 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           <div className="flex flex-col justify-center flex-1 min-w-0">
             <div className="flex items-center gap-1 mb-1">
               <span className="text-lg">{info.badge}</span>
-              <span className={`font-black text-sm uppercase tracking-widest ${info.color}`}>{info.title}</span>
+              <span className={`font-engraved font-bold text-lg ${info.color}`}>{info.title}</span>
             </div>
-            <p className="text-stone-400 text-[10px] leading-relaxed">{info.description}</p>
+            <p className="text-[#d8c69a] text-xs leading-relaxed">{info.description}</p>
           </div>
         </div>
         {highlighted.length > 0 && (
           <div className="mb-3">
-            <p className="text-[9px] text-stone-500 uppercase tracking-widest font-bold mb-2">
+            <p className="text-xs text-[#a8997a] font-semibold mb-2">
               {me.role !== 'Percival' ? 'Known to you:' : highlighted.length > 1 ? 'Merlin & Morgana (cannot tell which):' : 'Merlin:'}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -485,7 +470,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                     <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${isEvil ? 'border-red-500 shadow-[0_0_10px_rgba(220,38,38,0.7)]' : 'border-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.7)]'}`}>
                       <img src="/Avatar.png" alt={p.name} className="w-full h-full object-cover object-top" />
                     </div>
-                    <span className={`text-[8px] font-black mt-0.5 ${isEvil ? 'text-red-400' : 'text-blue-300'}`}>{p.name}</span>
+                    <span className={`text-[11px] font-bold mt-0.5 ${isEvil ? 'text-red-400' : 'text-blue-300'}`}>{p.name}</span>
                   </div>
                 );
               })}
@@ -493,11 +478,9 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           </div>
         )}
         {hasAcknowledged ? (
-          <p className="text-stone-500 text-xs italic text-center mt-1">Awaiting other knights…</p>
+          <p className="text-[#a8997a] text-sm italic text-center mt-1">Awaiting other knights…</p>
         ) : (
-          <button onClick={() => play(ackRole)}
-            className={`w-full py-3 font-black rounded-lg uppercase tracking-widest transition-all active:scale-95 border-2 text-sm
-              ${me.side === 'Evil' ? 'bg-red-900/80 border-red-600 text-red-200 shadow-[0_0_15px_rgba(220,38,38,0.4)] hover:bg-red-800' : 'bg-blue-900/80 border-blue-500 text-blue-200 shadow-[0_0_15px_rgba(59,130,246,0.4)] hover:bg-blue-800'}`}>
+          <button onClick={() => play(ackRole)} className={`btn-game ${me.side === 'Evil' ? 'btn-game-danger' : 'btn-game-secondary'}`}>
             I Understand
           </button>
         )}
@@ -511,22 +494,22 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     const castCount = Object.keys(votes).length;
     return (
       <div className="w-full text-center">
-        <p className="text-stone-300 text-sm mb-1">
-          Team: <span className="text-cyan-400 font-bold">{(roomData.proposedTeam || []).join(', ')}</span>
+        <p className="text-sm mb-2">
+          Team: <span className="text-[#e9c062] font-bold">{(roomData.proposedTeam || []).join(', ')}</span>
         </p>
         <div className="flex flex-wrap justify-center gap-1 mb-3">
           {roomData.players.map(p => {
             const done = !!votes[p.name];
             return (
-              <div key={p.name} className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase
-                ${done ? 'border-emerald-600 bg-emerald-900/50 text-emerald-400' : 'border-stone-700 bg-stone-900/50 text-stone-500'}`}>
+              <div key={p.name} className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold
+                ${done ? 'border-emerald-600 bg-emerald-900/50 text-emerald-400' : 'border-[#5a3b12] bg-black/40 text-[#a8997a]'}`}>
                 <span>{done ? '✓' : '…'}</span>
-                <span className="normal-case">{p.name}</span>
+                <span>{p.name}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-stone-500 text-xs">{castCount}/{playing} votes cast</p>
+        <p className="text-[#a8997a] text-xs">{castCount}/{playing} votes cast</p>
       </div>
     );
   };
@@ -536,20 +519,20 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     const team = roomData.proposedTeam || [];
     return (
       <div className="w-full text-center">
-        <p className="text-stone-400 text-xs mb-2">Quest is underway…</p>
+        <p className="text-sm mb-2">Quest {currentRound} is underway…</p>
         <div className="flex flex-wrap justify-center gap-1">
           {team.map(name => {
             const done = roomData.questSubmitted.includes(name);
             return (
-              <div key={name} className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase
-                ${done ? 'border-emerald-600 bg-emerald-900/50 text-emerald-400' : 'border-amber-700 bg-amber-900/20 text-amber-500'}`}>
+              <div key={name} className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold
+                ${done ? 'border-emerald-600 bg-emerald-900/50 text-emerald-400' : 'border-[#8a6a35] bg-black/40 text-[#e9c062]'}`}>
                 <span>{done ? '✓' : '⌛'}</span>
                 <span>{name}</span>
               </div>
             );
           })}
         </div>
-        <p className="text-stone-500 text-xs mt-2">
+        <p className="text-[#a8997a] text-xs mt-2">
           {(roomData.questCards || []).length}/{requiredKnights} cards submitted
         </p>
       </div>
@@ -561,14 +544,12 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     if (!showVoteReveal || !voteSummary) return null;
     const approveCount = Object.values(voteSummary.votes).filter(v => v === 'Approve').length;
     const rejectCount  = Object.keys(voteSummary.votes).length - approveCount;
-    const iHaveAcked   = roomData.voteAcks.includes(playerName);
-    const ackedCount   = roomData.voteAcks.length;
     return (
       <div className="absolute inset-0 z-40 flex flex-col items-center justify-center p-5 wipe-in"
            style={{ background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(6px)' }}>
-        <h2 className="text-amber-500 font-black text-xl tracking-widest uppercase mb-1">Votes Revealed</h2>
-        <p className={`text-sm font-black tracking-widest mb-4 ${voteSummary.approved ? 'text-blue-400' : 'text-red-400'}`}>
-          Team {voteSummary.approved ? 'APPROVED ✓' : 'REJECTED ✗'}
+        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">Votes Revealed</h2>
+        <p className={`font-engraved font-bold text-lg mb-4 ${voteSummary.approved ? 'text-blue-300' : 'text-red-400'}`}>
+          Team {voteSummary.approved ? 'approved' : 'rejected'}
         </p>
         {/* Tally */}
         <div className="flex gap-10 mb-5">
@@ -577,14 +558,14 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
               <img src="/Accept.png" alt="Approve" className="w-full h-full object-cover" />
             </div>
             <span className="text-blue-400 font-black text-2xl">{approveCount}</span>
-            <span className="text-stone-400 text-[9px] uppercase tracking-widest">Approve</span>
+            <span className="text-[#a8997a] text-xs">Approve</span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <div className="w-14 h-14 rounded-xl overflow-hidden border-2 border-red-500 shadow-[0_0_12px_rgba(220,38,38,0.5)]">
               <img src="/Reject.png" alt="Reject" className="w-full h-full object-cover" />
             </div>
             <span className="text-red-400 font-black text-2xl">{rejectCount}</span>
-            <span className="text-stone-400 text-[9px] uppercase tracking-widest">Reject</span>
+            <span className="text-[#a8997a] text-xs">Reject</span>
           </div>
         </div>
         {/* Per-player */}
@@ -593,35 +574,22 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
             const vote     = voteSummary.votes[p.name];
             const approved = vote === 'Approve';
             return (
-              <div key={p.name} className="flex items-center justify-between bg-stone-900/80 border border-stone-700 rounded-lg px-3 py-1.5">
-                <span className="text-stone-200 font-bold text-xs uppercase tracking-wide">{p.name}</span>
+              <div key={p.name} className="card-game flex items-center justify-between px-3 py-1.5">
+                <span className="text-[#f0dca8] font-semibold text-sm">{p.name}</span>
                 <div className="flex items-center gap-1.5">
                   <div className={`w-6 h-6 rounded overflow-hidden border ${approved ? 'border-blue-500' : 'border-red-600'}`}>
                     <img src={approved ? '/Accept.png' : '/Reject.png'} alt={vote} className="w-full h-full object-cover" />
                   </div>
-                  <span className={`text-[10px] font-black ${approved ? 'text-blue-400' : 'text-red-400'}`}>{vote}</span>
+                  <span className={`text-xs font-bold ${approved ? 'text-blue-400' : 'text-red-400'}`}>{vote}</span>
                 </div>
               </div>
             );
           })}
         </div>
-        {/* Continue / waiting button */}
-        {iHaveAcked ? (
-          <div className="w-full max-w-xs">
-            <div className="w-full py-3 bg-stone-800 border-2 border-stone-600 rounded text-center">
-              <span className="text-stone-400 font-black uppercase tracking-widest text-sm">
-                Waiting for others…
-              </span>
-            </div>
-            <p className="text-stone-600 text-[10px] text-center mt-2 uppercase tracking-widest">
-              {ackedCount}/{playing} ready
-            </p>
-          </div>
+        {isLeader ? (
+          <button onClick={() => play(ackVote)} className="btn-game max-w-xs">Continue</button>
         ) : (
-          <button onClick={() => play(ackVote)}
-            className="w-full max-w-xs py-3 bg-gradient-to-b from-amber-400 to-amber-700 text-stone-900 font-black uppercase tracking-widest border-2 border-amber-300 rounded shadow-[0_0_15px_rgba(245,158,11,0.5)] active:scale-95 transition-all">
-            Continue
-          </button>
+          <p className="text-sm text-center">Awaiting <span className="text-[#e9c062] font-bold">{leaderName}</span> to continue…</p>
         )}
       </div>
     );
@@ -636,8 +604,8 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     return (
       <div className="absolute inset-0 z-40 flex flex-col items-center justify-center px-4 wipe-in"
            style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(6px)' }}>
-        <h2 className="text-amber-500 font-black text-2xl tracking-widest uppercase mb-1">Results</h2>
-        <p className="text-stone-500 text-xs tracking-widest mb-8">
+        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">Quest {currentRound} Results</h2>
+        <p className="text-[#a8997a] text-sm mb-8">
           {allFlipped
             ? (questResult === 'Success' ? '🛡️ Quest Succeeded!' : '⚔️ Quest Failed!')
             : 'Revealing…'}
@@ -668,7 +636,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
         {/* Result banner */}
         {allFlipped && (
-          <div className={`w-full max-w-xs text-center rounded-xl border-2 py-3 mb-5 font-black text-lg tracking-widest uppercase
+          <div className={`w-full max-w-xs text-center border-2 py-3 mb-5 font-engraved font-bold text-xl
             ${questResult === 'Success' ? 'bg-blue-900/60 border-blue-400 text-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.4)]' : 'bg-red-900/60 border-red-500 text-red-300 shadow-[0_0_20px_rgba(220,38,38,0.5)]'}`}>
             {questResult === 'Success' ? '🛡️ Quest Succeeded!' : '⚔️ Quest Failed!'}
           </div>
@@ -677,21 +645,9 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         {/* Continue / waiting */}
         {allFlipped && (
           iHaveAcked ? (
-            <div className="w-full max-w-xs">
-              <div className="w-full py-3 bg-stone-800 border-2 border-stone-600 rounded text-center">
-                <span className="text-stone-400 font-black uppercase tracking-widest text-sm">
-                  Waiting for others…
-                </span>
-              </div>
-              <p className="text-stone-600 text-[10px] text-center mt-2 uppercase tracking-widest">
-                {ackedCount}/{playing} ready
-              </p>
-            </div>
+            <p className="text-sm text-center">Waiting for others… <span className="text-[#a8997a]">{ackedCount}/{playing} ready</span></p>
           ) : (
-            <button onClick={() => play(ackQuest)}
-              className="w-full max-w-xs py-3 bg-gradient-to-b from-amber-400 to-amber-700 text-stone-900 font-black uppercase tracking-widest border-2 border-amber-300 rounded shadow-[0_0_15px_rgba(245,158,11,0.5)] active:scale-95 transition-all">
-              Continue
-            </button>
+            <button onClick={() => play(ackQuest)} className="btn-game max-w-xs">Continue</button>
           )
         )}
       </div>
@@ -701,7 +657,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   // ── Identity panel (game over) ────────────────────────────────────────────
   const renderIdentityRevealPanel = () => (
     <div className="mt-3">
-      <h3 className="text-amber-500 font-black text-xs tracking-widest uppercase text-center mb-3">All Identities Revealed</h3>
+      <h3 className="font-engraved font-bold text-[#e9c062] text-base text-center mb-3">All Identities Revealed</h3>
       <div className="flex flex-wrap justify-center gap-2">
         {roomData.players.map(p => {
           const img = ROLE_IMAGES[p.role] || '/Avatar.png';
@@ -711,8 +667,8 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
               <div className={`w-14 h-14 rounded-full border-2 overflow-hidden shadow-md ${good ? 'border-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.5)]'}`}>
                 <img src={img} alt={p.role} className="w-full h-full object-cover object-top" />
               </div>
-              <span className="text-[9px] font-bold text-stone-300 mt-1 text-center leading-tight truncate w-full">{p.name}</span>
-              <span className={`text-[8px] font-black tracking-wide truncate w-full text-center ${good ? 'text-blue-400' : 'text-red-400'}`}>{p.role}</span>
+              <span className="text-[11px] font-semibold text-[#f0dca8] mt-1 text-center leading-tight truncate w-full">{p.name}</span>
+              <span className={`text-[10px] font-bold truncate w-full text-center ${good ? 'text-blue-400' : 'text-red-400'}`}>{p.role}</span>
             </div>
           );
         })}
@@ -727,54 +683,50 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full bg-[url('/room-bg.png')] bg-cover bg-center relative">
+    <div className="flex flex-col h-full bg-[url('/homepage-bg.jpg')] bg-cover bg-center relative text-[#eadfc4]">
       <div className="absolute inset-0 bg-black/60" />
 
       {/* Settings overlay */}
       {showSettings && (
         <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-[#1a1c1a] border-2 border-stone-600 rounded-xl p-6 w-full max-w-[320px] max-h-full overflow-y-auto shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-amber-500 font-bold tracking-widest uppercase">Settings</h3>
-              <button onClick={() => setShowSettings(false)} className="text-stone-400 hover:text-white font-bold text-xl">✕</button>
-            </div>
-            <div className="mb-8">
-              <label className="text-stone-300 text-sm font-bold mb-3 block">Music Volume: {Math.round(volume * 100)}%</label>
-              <input type="range" min="0" max="1" step="0.05" value={volume} onChange={handleVolumeChange} className="w-full accent-cyan-500 cursor-pointer" />
+          <div role="dialog" aria-modal="true" aria-labelledby="game-settings-title" className="panel-game w-full max-w-[320px] max-h-full overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 id="game-settings-title" className="title-game">Settings</h3>
+              <button onClick={() => setShowSettings(false)} aria-label="Close" className="icon-btn"><CloseIcon /></button>
             </div>
             <div className="mb-6">
               <RoleList roles={settings.roles} />
               {hasSpecialRules && (
-                <button onClick={() => { setShowSettings(false); setShowRules(true); }} className="min-h-11 text-sm font-bold text-amber-500 underline underline-offset-4 hover:text-amber-400">
+                <button onClick={() => { setShowSettings(false); setShowRules(true); }} className="min-h-11 text-sm font-semibold text-[#e9c062] underline underline-offset-4 hover:text-[#fff0b8]">
                   {t('specialTitle')}
                 </button>
               )}
             </div>
             {status !== 'GAME_OVER' && (isHost ? (
               <div className="mb-6">
-                <p className="text-stone-300 text-sm font-bold">Someone missing?</p>
-                <p className="text-stone-400 text-xs mb-2">Continue without them. They can return at any time.</p>
+                <p className="label-game">Someone missing?</p>
+                <p className="text-[#a8997a] text-xs mb-2">Continue without them. They can return at any time.</p>
                 {roomData.players.filter(p => p.name !== playerName).map(p => (
                   <div key={p.name} className="flex items-center justify-between gap-2 min-h-11">
                     <span className="text-sm truncate">{p.name}{p.hasLeft && ' (left)'}</span>
                     {p.absent
-                      ? <span className="text-xs text-stone-400">Playing without</span>
-                      : <button onClick={() => play(continueWithout, p.name)} aria-label={`Continue without ${p.name}`} className="min-h-9 px-3 rounded border border-stone-500 text-xs font-bold text-stone-200 hover:bg-stone-700">Continue without</button>}
+                      ? <span className="text-xs text-[#a8997a]">Playing without</span>
+                      : <button onClick={() => play(continueWithout, p.name)} aria-label={`Continue without ${p.name}`} className="chip-game !text-xs">Continue without</button>}
                   </div>
                 ))}
               </div>
             ) : (
               <div className="mb-6">
-                <p className="text-stone-400 text-xs mb-2">{hostName} is the host. If they have disappeared, you can take over.</p>
-                <button onClick={() => play(takeOverHost)} className="w-full min-h-11 rounded border border-stone-500 text-sm font-bold text-stone-200 hover:bg-stone-700">Become host</button>
+                <p className="text-[#a8997a] text-xs mb-2">{hostName} is the host. If they have disappeared, you can take over.</p>
+                <button onClick={() => play(takeOverHost)} className="chip-game w-full">Become host</button>
               </div>
             ))}
-            <button onClick={handleLeaveRealm} className="w-full py-3 bg-stone-700 hover:bg-stone-600 border border-stone-500 text-white font-black uppercase tracking-widest rounded transition-colors">
+            <button onClick={handleLeaveRealm} className="btn-game btn-game-secondary">
               Leave Realm
             </button>
-            <p className="text-stone-400 text-xs mt-2 text-center">Your seat is kept, so you can rejoin with the room code.</p>
+            <p className="text-[#a8997a] text-xs mt-2 text-center">Your seat is kept, so you can rejoin with the room code.</p>
             {isHost && (
-              <button onClick={endGame} className="w-full mt-4 py-3 bg-red-900/80 hover:bg-red-600 border border-red-500 text-white font-black uppercase tracking-widest rounded transition-colors">
+              <button onClick={endGame} className="btn-game btn-game-danger mt-4">
                 End Game for Everyone
               </button>
             )}
@@ -819,56 +771,60 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       )}
 
       {/* Top bar */}
-      <div className="relative z-[45] p-4 flex justify-between items-center text-stone-300 text-xs font-mono">
-        <button onClick={() => setShowSettings(true)} className="text-amber-500 text-2xl font-black hover:text-amber-400">⮑</button>
-        <div className="flex space-x-4">
-          <span className="underline cursor-pointer hover:text-white" onClick={() => navigator.clipboard.writeText(roomCode)}>Copy pin-code</span>
-          <span>|</span>
-          <span className="font-bold text-white">{roomCode}</span>
-        </div>
-        <button onClick={() => setShowSettings(true)} className="text-stone-400 hover:text-cyan-400 text-2xl transition-colors">⚙</button>
+      <div className="relative z-[45] px-3 pt-3 flex justify-between items-center">
+        <span className="w-11" />
+        <button
+          onClick={() => navigator.clipboard.writeText(roomCode).then(() => setCopied(true), () => {})}
+          aria-label={`Room code ${roomCode}, tap to copy`}
+          className="min-h-11 px-3 text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e9c062]"
+        >
+          <span className="block font-engraved font-bold text-xl tracking-[0.25em] text-[#e9c062] leading-none">{roomCode}</span>
+          <span className="block text-[11px] text-[#a8997a]" aria-live="polite">{copied ? 'Copied!' : 'Tap to copy'}</span>
+        </button>
+        <button onClick={() => setShowSettings(true)} aria-label="Settings" className="icon-btn"><SettingsIcon /></button>
       </div>
 
       {/* Circle arena */}
       <div className="relative z-10 flex-1 flex items-center justify-center">
-        <div className="absolute w-[320px] h-[320px] rounded-full border-4 border-stone-600/50 bg-black/40 shadow-[inset_0_0_50px_rgba(0,0,0,0.8)]" />
+        <div className="absolute w-[320px] h-[320px] rounded-full border-2 border-[#a8741f]/60 outline outline-1 outline-offset-4 outline-[#5a3b12] bg-black/45 shadow-[inset_0_0_50px_rgba(0,0,0,0.85)]" />
         <div className="absolute flex items-center justify-center">{renderPlayersInCircle()}</div>
         {/* Centre HUD */}
         <div className="absolute flex flex-col items-center justify-center w-[180px]">
           <div className="flex space-x-1 mb-3">{renderMissionDots()}</div>
-          {failsNeeded(settings.playerCount, 4) === 2 && <span className="text-[10px] text-stone-400 mb-1">Quest 4 needs 2 Fails</span>}
+          {failsNeeded(settings.playerCount, 4) === 2 && <span className="text-[11px] text-[#a8997a] mb-1">Quest 4 needs 2 Fails</span>}
           <div className="flex items-center space-x-1 mt-1">
             {[1,2,3,4,5].map(v => (
-              <div key={v} className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${v <= roomData.voteTrack ? 'bg-red-600 text-white' : 'bg-stone-700 text-stone-400'}`}>{v}</div>
+              <div key={v} className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${v <= roomData.voteTrack ? 'bg-red-700 text-white' : 'bg-[#2a1d12] text-[#a8997a]'}`}>{v}</div>
             ))}
           </div>
-          <span className="text-[10px] text-stone-400 mt-2 uppercase text-center leading-tight">
-            STATUS:<br /><span className="text-cyan-400">{roomData.status.replace(/_/g, ' ')}</span>
+          <span className="text-[11px] text-[#a8997a] mt-1">Rejected teams</span>
+          <span className="font-engraved font-semibold text-sm text-[#e9c062] mt-2 text-center leading-tight">
+            {roomData.status.replace(/_/g, ' ').toLowerCase()}
           </span>
         </div>
       </div>
 
       {/* Bottom action panel */}
-      <div className={`relative z-20 bg-[#141211] border-t border-stone-800 px-4 pt-3 pb-4 shadow-[0_-10px_20px_rgba(0,0,0,0.8)] flex flex-col justify-start
+      <div className={`relative z-20 bg-[linear-gradient(#211812,#120d09)] border-t border-[#a8741f] px-4 pt-4 pb-5 shadow-[0_-10px_20px_rgba(0,0,0,0.8)] flex flex-col justify-start
         ${roomData.status === 'REVEAL' ? 'min-h-[220px]' : 'min-h-[130px]'}`}>
 
         {me.absent && (
-          <div className="mb-3 pb-3 border-b border-stone-700 text-center">
-            <p className="text-stone-300 text-sm mb-2">The game carried on without you.</p>
+          <div className="mb-3 pb-3 border-b border-[#5a3b12] text-center">
+            <p className="text-sm mb-2">The game carried on without you.</p>
             <button onClick={() => play(join, me.id)} className="btn-game">I’m back</button>
           </div>
         )}
         {missing.map(p => (
-          <div key={p.name} className="mb-3 pb-3 border-b border-stone-700 text-center text-sm text-stone-300">
-            <span className="text-amber-500 font-bold">{p.name}</span> has left.{' '}
+          <div key={p.name} className="mb-3 pb-3 border-b border-[#5a3b12] text-center text-sm">
+            <span className="text-[#e9c062] font-bold">{p.name}</span> has left.{' '}
             {isHost ? (
               <>
                 Wait for them to rejoin, or:
-                <button onClick={() => play(continueWithout, p.name)} className="block w-full mt-2 min-h-11 rounded border border-amber-500 font-bold text-amber-400 hover:bg-amber-950">
+                <button onClick={() => play(continueWithout, p.name)} className="chip-game w-full mt-2">
                   Continue without {p.name}
                 </button>
               </>
-            ) : <>Waiting for them to rejoin, or for <span className="text-amber-500 font-bold">{hostName}</span> to continue without them.</>}
+            ) : <>Waiting for them to rejoin, or for <span className="text-[#e9c062] font-bold">{hostName}</span> to continue without them.</>}
           </div>
         ))}
 
@@ -880,7 +836,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
               <>
                 {settings.targeting && (
                   <div className="mb-3">
-                    <p className="text-stone-300 text-sm mb-1.5">Choose a quest</p>
+                    <p className="label-game mb-1.5">Choose a quest</p>
                     <div className="flex gap-2">
                       {QUEST_SIZES[settings.playerCount].map((size, i) => (
                         <button
@@ -889,7 +845,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                           disabled={!questAvailable(roomData.missionResults, i + 1)}
                           aria-pressed={currentRound === i + 1}
                           aria-label={`Quest ${i + 1}, ${size} knights`}
-                          className={`flex-1 min-h-11 rounded-lg border-2 text-sm font-bold disabled:opacity-35 ${currentRound === i + 1 ? 'bg-amber-600 border-amber-300 text-white' : 'bg-stone-800 border-stone-600 text-stone-300'}`}
+                          className="chip-game flex-1 font-engraved !text-base font-bold"
                         >
                           {i + 1}
                         </button>
@@ -897,16 +853,16 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                     </div>
                   </div>
                 )}
-                <p className="text-stone-300 text-sm mb-3">Select <span className="text-amber-500 font-bold text-lg">{requiredKnights}</span> Knights for Quest {currentRound}.</p>
+                <p className="text-sm mb-3">Select <span className="text-[#e9c062] font-bold text-lg">{requiredKnights}</span> Knights for Quest {currentRound}.</p>
                 <button
                   onClick={() => updateDoc(doc(db, 'rooms', roomCode), { status: 'VOTING', votes: {}, voteRevealed: false, voteAcks: [] })}
                   disabled={(roomData.proposedTeam || []).length !== requiredKnights}
-                  className="w-full py-4 bg-amber-600 disabled:bg-stone-700 disabled:text-stone-500 text-white font-black rounded-lg uppercase tracking-widest transition-all">
+                  className="btn-game">
                   Propose Team ({(roomData.proposedTeam || []).length}/{requiredKnights})
                 </button>
               </>
             ) : (
-              <p className="text-stone-400 text-sm">Waiting for <span className="text-amber-500 font-bold">{roomData.players[roomData.leaderIndex].name}</span> to propose a team…</p>
+              <p className="text-sm">Waiting for <span className="text-[#e9c062] font-bold">{leaderName}</span> to propose a team…</p>
             )}
           </div>
         )}
@@ -915,7 +871,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         {roomData.status === 'VOTING' && !showVoteReveal && (
           alreadyVoted
             ? renderVotingStatusStrip()
-            : <p className="text-stone-400 text-sm text-center">Choose your vote above…</p>
+            : <p className="text-sm text-center">Choose your vote above…</p>
         )}
 
         {/* QUEST — bottom strip */}
@@ -923,34 +879,34 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           isOnQuestTeam
             ? (alreadyQuested
                 ? renderQuestStatusStrip()
-                : <p className="text-stone-400 text-sm text-center">Choose your card above…</p>)
+                : <p className="text-sm text-center">Choose your card above…</p>)
             : renderQuestStatusStrip()
         )}
 
         {status === 'LADY' && (
           <div className="text-center">
-            <h3 className="text-sky-300 font-bold mb-2">Lady of the Lake</h3>
+            <h3 className="font-engraved font-bold text-lg text-sky-300 mb-2">Lady of the Lake</h3>
             {!isLady ? (
-              <p className="text-stone-300 text-sm">
-                <span className="text-amber-500 font-bold">{roomData.ladyHolder}</span>
+              <p className="text-sm">
+                <span className="text-[#e9c062] font-bold">{roomData.ladyHolder}</span>
                 {roomData.ladyTarget
-                  ? <> is examining <span className="text-amber-500 font-bold">{roomData.ladyTarget}</span>…</>
+                  ? <> is examining <span className="text-[#e9c062] font-bold">{roomData.ladyTarget}</span>…</>
                   : ' is choosing a player to examine…'}
               </p>
             ) : roomData.ladyTarget ? (
               <>
-                <p className="text-stone-200 text-lg mb-1">
+                <p className="text-lg mb-1">
                   {roomData.ladyTarget} is{' '}
                   {roomData.players.find(p => p.name === roomData.ladyTarget).side === 'Good'
                     ? <span className="font-black text-blue-400">Good</span>
                     : <span className="font-black text-red-400">Evil</span>}
                 </p>
-                <p className="text-stone-400 text-sm mb-3">Only you can see this. Say what you like, but don’t show your screen.</p>
+                <p className="text-[#a8997a] text-sm mb-3">Only you can see this. Say what you like, but don’t show your screen.</p>
                 <button onClick={() => play(ladyPass)} className="btn-game">Pass the Lady on</button>
               </>
             ) : (
               <>
-                <p className="text-stone-300 text-sm mb-3">Tap a player to secretly learn their loyalty.</p>
+                <p className="text-sm mb-3">Tap a player to secretly learn their loyalty.</p>
                 <button onClick={confirmPick} disabled={!targets.includes(picked)} className="btn-game">
                   {targets.includes(picked) ? `Examine ${picked}` : 'Examine'}
                 </button>
@@ -961,33 +917,32 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
         {roomData.status === 'ASSASSIN' && (
           <div className="text-center">
-            <h3 className="text-red-500 font-bold mb-2 tracking-widest">ASSASSINATION PHASE</h3>
+            <h3 className="font-engraved font-bold text-lg text-red-400 mb-2">The Assassin Strikes</h3>
             {isStriker
               ? <>
-                  <p className="text-stone-300 text-sm mb-3">Tap the player you think is Merlin, then strike. You get one chance.</p>
+                  <p className="text-sm mb-3">Tap the player you think is Merlin, then strike. You get one chance.</p>
                   <button onClick={confirmPick} disabled={!targets.includes(picked)} className="btn-game btn-game-danger">
                     {targets.includes(picked) ? `Assassinate ${picked}` : 'Assassinate'}
                   </button>
                 </>
               : me.side === 'Evil'
-                ? <p className="text-stone-400 text-sm italic">Discuss with your allies, then let the Assassin strike.</p>
-                : <p className="text-stone-500 text-sm italic">Good has prevailed… but the Assassin lurks. Stay calm.</p>}
+                ? <p className="text-[#d8c69a] text-sm italic">Discuss with your allies, then let the Assassin strike.</p>
+                : <p className="text-[#d8c69a] text-sm italic">Good has prevailed… but the Assassin lurks. Stay calm.</p>}
           </div>
         )}
 
         {roomData.status === 'GAME_OVER' && (
           <div className="text-center">
-            <h2 className={`text-3xl font-black mb-1 tracking-widest uppercase ${roomData.winner === 'Evil' ? 'text-red-500' : 'text-blue-400'}`}>
-              {roomData.winner} WINS!
+            <h2 className={`font-engraved font-bold text-3xl mb-1 ${roomData.winner === 'Evil' ? 'text-red-400' : 'text-blue-300'}`}>
+              {roomData.winner} Wins!
             </h2>
-            <p className="text-stone-400 text-sm mb-2">{roomData.reason}</p>
+            <p className="text-[#d8c69a] text-sm mb-2">{roomData.reason}</p>
             {renderIdentityRevealPanel()}
-            <button onClick={handleLeaveRealm} className="w-full mt-4 py-3 bg-stone-700 hover:bg-stone-600 border border-stone-500 text-white font-black uppercase tracking-widest rounded transition-colors">
+            <button onClick={handleLeaveRealm} className="btn-game btn-game-secondary mt-4">
               Leave Realm
             </button>
             {isHost && (
-              <button onClick={endGame}
-                className="w-full mt-2 py-3 bg-red-900/80 hover:bg-red-600 border border-red-500 text-white font-black uppercase tracking-widest rounded transition-colors">
+              <button onClick={endGame} className="btn-game btn-game-danger mt-3">
                 Close Realm for Everyone
               </button>
             )}
