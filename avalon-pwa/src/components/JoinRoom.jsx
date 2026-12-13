@@ -25,7 +25,7 @@ export default function JoinRoom({ setView, user, setCode }) {
       </div>
 
       <form onSubmit={handleJoin} className="flex flex-col flex-1">
-        <label htmlFor="room-code" className="label-game block text-center mt-[20vh] mb-2">Room code</label>
+        <label htmlFor="room-code" className="label-game block text-center mt-[20vh] mb-2">{t('roomCode')}</label>
         <input
           id="room-code"
           type="text"
@@ -38,11 +38,11 @@ export default function JoinRoom({ setView, user, setCode }) {
           onChange={(e) => setInputCode(e.target.value)}
           className="input-game font-engraved !text-3xl !min-h-16 tracking-[0.3em] uppercase"
         />
-        <p className="text-center text-sm text-[#a8997a] mt-2">Ask the host for the 4-character code.</p>
+        <p className="text-center text-sm text-[#a8997a] mt-2">{t('joinHint')}</p>
 
         <div className="flex-1 min-h-8" />
         <button type="submit" disabled={isProcessing || !code} className="btn-game btn-game-secondary">
-          {isProcessing ? 'Joining…' : t('joinRealm')}
+          {isProcessing ? t('joining') : t('joinRealm')}
         </button>
       </form>
     </div>

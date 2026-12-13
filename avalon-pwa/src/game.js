@@ -20,12 +20,12 @@ export const OPTIONAL_ROLES = ['Percival', 'Morgana', 'Mordred', 'Oberon'];
 
 // Smallest to largest: the last one that fits is the default for a player count
 const PRESETS = [
-  { label: 'Classic',            roles: [] },
-  { label: 'Percival & Mordred', roles: ['Percival', 'Mordred'] },
-  { label: 'Percival & Morgana', roles: ['Percival', 'Morgana'] },
-  { label: 'Lone Oberon',        roles: ['Percival', 'Morgana', 'Oberon'] },
-  { label: 'Hidden Mordred',     roles: ['Percival', 'Morgana', 'Mordred'] },
-  { label: 'Full Court',         roles: ['Percival', 'Morgana', 'Mordred', 'Oberon'] },
+  { label: 'presetClassic',         roles: [] },
+  { label: 'presetPercivalMordred', roles: ['Percival', 'Mordred'] },
+  { label: 'presetPercivalMorgana', roles: ['Percival', 'Morgana'] },
+  { label: 'presetLoneOberon',      roles: ['Percival', 'Morgana', 'Oberon'] },
+  { label: 'presetHiddenMordred',   roles: ['Percival', 'Morgana', 'Mordred'] },
+  { label: 'presetFullCourt',       roles: ['Percival', 'Morgana', 'Mordred', 'Oberon'] },
 ];
 
 // Evil seats left for optional roles once the Assassin is seated
@@ -108,11 +108,11 @@ export const say = (d, name, text) => (text.trim() ? post(d, { name, text: text.
 export function join(d, name, id, avatar = '/avatars/Avatar.png') {
   const seat = d.players.find(p => p.name === name);
   if (seat) {
-    if (seat.id && seat.id !== id) throw new Error('Another account already has a seat with that name.');
+    if (seat.id && seat.id !== id) throw new Error('errSeatTaken');
     const back = changePlayer(d, name, { avatar, isConnected: true, hasLeft: false });
     return seat.hasLeft ? { ...back, ...post(d, { name, kind: 'joined' }) } : back;
   }
-  if (d.players.length >= d.settings.playerCount) throw new Error('The realm is already full!');
+  if (d.players.length >= d.settings.playerCount) throw new Error('errRealmFull');
   return {
     players: [...d.players, { name, id, avatar, isHost: false, isReady: false, hasAcknowledged: false, isConnected: true, hasLeft: false }],
     ...post(d, { name, kind: 'joined' }),
@@ -192,8 +192,8 @@ export const ladyPass = (d, name) =>
 export function assassinate(d, name, target) {
   if (d.status !== 'ASSASSIN' || striker(d) !== name || !assassinTargets(d).includes(target)) return null;
   return d.players.find(p => p.name === target).role === 'Merlin'
-    ? { status: 'GAME_OVER', winner: 'Evil', reason: 'Merlin was Assassinated!' }
-    : { status: 'GAME_OVER', winner: 'Good', reason: 'Assassin missed Merlin.' };
+    ? { status: 'GAME_OVER', winner: 'Evil', reason: 'reasonMerlinKilled' }
+    : { status: 'GAME_OVER', winner: 'Good', reason: 'reasonAssassinMissed' };
 }
 
 // ── Bot for players who left ─────────────────────────────────────────────────
@@ -253,7 +253,7 @@ function nextStep(d) {
     if (teamApproved(d.votes))
       return { status: 'QUEST', voteRevealed: false, questCards: [], questSubmitted: [], questRevealed: false, questAcks: [] };
     const voteTrack = d.voteTrack + 1;
-    if (voteTrack === 5) return { status: 'GAME_OVER', winner: 'Evil', reason: '5 Rejected Teams', voteTrack, voteRevealed: false };
+    if (voteTrack === 5) return { status: 'GAME_OVER', winner: 'Evil', reason: 'reasonFiveRejects', voteTrack, voteRevealed: false };
     return { status: 'TEAM_PROPOSAL', voteTrack, voteRevealed: false, ...nextLeader };
   }
 
@@ -265,7 +265,7 @@ function nextStep(d) {
     const count = (result) => missionResults.filter(r => r === result).length;
     const done = { missionResults, questRevealed: false };
     if (count('Success') === 3) return { ...done, status: 'ASSASSIN' };
-    if (count('Fail') === 3) return { ...done, status: 'GAME_OVER', winner: 'Evil', reason: '3 Failed Quests' };
+    if (count('Fail') === 3) return { ...done, status: 'GAME_OVER', winner: 'Evil', reason: 'reasonThreeFails' };
     const useLady = d.settings.ladyOfTheLake && count('Success') + count('Fail') >= 2;
     return {
       ...done,

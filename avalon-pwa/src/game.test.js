@@ -147,7 +147,7 @@ test('leaving: lobby seats are freed, the host seat passes on, and the last one 
   assert.equal(g.leave(d, 'A'), g.DISSOLVE);
   d = apply(d, g.join(d, 'B', '2'));
   assert.equal(d.players[1].avatar, '/avatars/Avatar.png');
-  assert.throws(() => g.join(d, 'A', 'stranger'), /Another account/);
+  assert.throws(() => g.join(d, 'A', 'stranger'), /errSeatTaken/);
   d = apply(d, g.leave(d, 'A'));
   assert.deepEqual(d.players.map(p => [p.name, p.isHost]), [['B', true]]);
 

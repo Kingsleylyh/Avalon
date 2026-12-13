@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { BackButton } from './Controls';
+import { useLanguage } from '../LanguageContext';
 import { OPTIONAL_ROLES, buildRoles, evilSlotsLeft, percivalNeedsCover, presetsFor, sideOf } from '../game';
 
 // ─── Character image map ────────────────────────────────────────────────────
@@ -17,14 +18,15 @@ const IMG = {
 };
 
 const SPECIAL_RULES = [
-  { key: 'ladyOfTheLake', label: 'Lady of the Lake', hint: 'One player at a time secretly checks another’s loyalty. Best with 7 or more.' },
-  { key: 'targeting',     label: 'Targeting',        hint: 'The leader chooses which quest to attempt, in any order.' },
+  { key: 'ladyOfTheLake', label: 'ladyTitle',      hint: 'ladyHint' },
+  { key: 'targeting',     label: 'targetingTitle', hint: 'targetingHint' },
 ];
 
 const randomCode = () => Math.random().toString(36).substring(2, 6).toUpperCase();
 
 // ─── Character card ──────────────────────────────────────────────────────────
 function CharCard({ role, isFixed = false }) {
+  const { t } = useLanguage();
   const isGood = sideOf(role) === 'Good';
   return (
     <div className="flex flex-col items-center" style={{ width: 52 }}>
@@ -44,7 +46,7 @@ function CharCard({ role, isFixed = false }) {
         )}
       </div>
       <span className={`mt-1 text-xs font-bold text-center leading-tight ${isGood ? 'text-blue-300' : 'text-red-400'}`}>
-        {role}
+        {t(`role_${role}`)}
       </span>
     </div>
   );
@@ -52,6 +54,7 @@ function CharCard({ role, isFixed = false }) {
 
 // ─── Main component ──────────────────────────────────────────────────────────
 export default function CreateRoom({ setView, user, setCode }) {
+  const { t } = useLanguage();
   const [playerCount, setPlayerCount]   = useState(5);
   const [optional, setOptional]         = useState(presetsFor(5).at(-1).roles);
   const [special, setSpecial]           = useState({ ladyOfTheLake: false, targeting: false });
@@ -91,7 +94,7 @@ export default function CreateRoom({ setView, user, setCode }) {
       setCode(newCode);
     } catch (e) {
       console.error(e);
-      alert('Could not create the realm. Check your connection and try again.');
+      alert(t('createFailed'));
       setIsProcessing(false);
     }
   };
@@ -102,12 +105,12 @@ export default function CreateRoom({ setView, user, setCode }) {
       {/* Header */}
       <div className="flex items-center px-3 pt-3 pb-2">
         <BackButton onClick={() => setView('HOME')} />
-        <h2 className="title-game flex-1 text-center pr-11">Forge Your Realm</h2>
+        <h2 className="title-game flex-1 text-center pr-11">{t('forgeTitle')}</h2>
       </div>
 
       {/* Player count selector */}
       <div className="px-4 mb-4">
-        <p className="label-game mb-2 text-center">Number of Knights</p>
+        <p className="label-game mb-2 text-center">{t('knightCount')}</p>
         <div className="flex justify-between gap-1.5">
           {[5, 6, 7, 8, 9, 10].map(num => (
             <button
@@ -124,7 +127,7 @@ export default function CreateRoom({ setView, user, setCode }) {
 
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-6">
         <section>
-          <h3 className="label-game mb-2">Suggested line-ups</h3>
+          <h3 className="label-game mb-2">{t('suggested')}</h3>
           <div className="flex flex-wrap gap-2">
             {presetsFor(playerCount).map(preset => (
               <button
@@ -133,15 +136,15 @@ export default function CreateRoom({ setView, user, setCode }) {
                 aria-pressed={isPreset(preset)}
                 className="chip-game"
               >
-                {preset.label}
+                {t(preset.label)}
               </button>
             ))}
           </div>
         </section>
 
         <section>
-          <h3 className="label-game">Or choose the special roles</h3>
-          <p className="text-xs text-[#a8997a] mb-2">Merlin and the Assassin are always in play.</p>
+          <h3 className="label-game">{t('chooseRoles')}</h3>
+          <p className="text-xs text-[#a8997a] mb-2">{t('alwaysInPlay')}</p>
           <div className="grid grid-cols-4 gap-2">
             {OPTIONAL_ROLES.map(role => {
               const on = optional.includes(role);
@@ -154,23 +157,23 @@ export default function CreateRoom({ setView, user, setCode }) {
                   className="chip-game flex flex-col items-center py-2"
                 >
                   <CharCard role={role} />
-                  <span className="text-xs font-bold mt-1">{on ? 'In play' : 'Add'}</span>
+                  <span className="text-xs font-bold mt-1">{on ? t('inPlay') : t('add')}</span>
                 </button>
               );
             })}
           </div>
-          {evilFull && <p className="text-xs text-[#a8997a] mt-2">All Evil seats are filled. Remove an Evil role to swap in another.</p>}
-          {needCover && <p role="alert" className="text-sm text-red-300 mt-2">With 5 players, Percival needs Morgana or Mordred in play too.</p>}
+          {evilFull && <p className="text-xs text-[#a8997a] mt-2">{t('evilFull')}</p>}
+          {needCover && <p role="alert" className="text-sm text-red-300 mt-2">{t('needCover')}</p>}
         </section>
 
         <section>
-          <h3 className="label-game mb-2">Everyone in this game</h3>
+          <h3 className="label-game mb-2">{t('everyone')}</h3>
           <div className="card-game flex gap-3 p-3">
             {['Good', 'Evil'].map(side => {
               const team = roles.filter(r => sideOf(r) === side);
               return (
                 <div key={side} className="flex-1">
-                  <p className={`text-xs font-bold mb-1.5 ${side === 'Good' ? 'text-blue-300' : 'text-red-400'}`}>{side} ({team.length})</p>
+                  <p className={`text-xs font-bold mb-1.5 ${side === 'Good' ? 'text-blue-300' : 'text-red-400'}`}>{t('sideCount', { side: t(side), n: team.length })}</p>
                   <div className="flex flex-wrap gap-1">
                     {team.map((role, i) => <CharCard key={i} role={role} isFixed={role === 'Merlin' || role === 'Assassin'} />)}
                   </div>
@@ -181,8 +184,8 @@ export default function CreateRoom({ setView, user, setCode }) {
         </section>
 
         <section>
-          <h3 className="label-game">Optional rules</h3>
-          <p className="text-xs text-[#a8997a] mb-2">Every player gets a how-to-play popup when one is on.</p>
+          <h3 className="label-game">{t('optionalRules')}</h3>
+          <p className="text-xs text-[#a8997a] mb-2">{t('optionalHint')}</p>
           <div className="space-y-2">
             {SPECIAL_RULES.map(({ key, label, hint }) => (
               <label key={key} className="chip-game flex items-center gap-3 !p-3">
@@ -193,8 +196,8 @@ export default function CreateRoom({ setView, user, setCode }) {
                   className="w-5 h-5 flex-shrink-0 accent-[#e9c062]"
                 />
                 <span>
-                  <span className="block text-sm font-bold">{label}</span>
-                  <span className="block text-xs font-normal text-[#a8997a]">{hint}</span>
+                  <span className="block text-sm font-bold">{t(label)}</span>
+                  <span className="block text-xs font-normal text-[#a8997a]">{t(hint)}</span>
                 </span>
               </label>
             ))}
@@ -209,7 +212,7 @@ export default function CreateRoom({ setView, user, setCode }) {
           disabled={isProcessing || needCover}
           className="btn-game"
         >
-          {isProcessing ? 'Forging Realm…' : 'Complete'}
+          {isProcessing ? t('forging') : t('complete')}
         </button>
       </div>
     </div>

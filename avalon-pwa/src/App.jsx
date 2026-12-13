@@ -4,18 +4,23 @@ import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { toPlayer } from './auth';
+import { currentLanguage, translate } from './translations';
 import { bgm } from './music';
 import Home from './components/Home';
 import Profile from './components/Profile';
+import About from './components/About';
 import JoinRoom from './components/JoinRoom';
 import CreateRoom from './components/CreateRoom';
 import Lobby from './components/Lobby';
 import GameBoard from './components/GameBoard';
 
+// Outside the language provider, so it reads the saved choice directly
+const say = (key) => translate(currentLanguage(), key);
+
 const Loading = () => (
   <div className="flex flex-col items-center justify-center h-full bg-[#0a0f16]">
     <div className="w-12 h-12 border-4 border-stone-700 border-t-amber-500 rounded-full animate-spin mb-4" />
-    <p className="text-amber-500 font-bold tracking-widest animate-pulse uppercase">Entering Realm...</p>
+    <p className="text-amber-500 font-bold tracking-widest animate-pulse uppercase">{say('loading')}</p>
   </div>
 );
 
@@ -57,7 +62,7 @@ export default function App() {
     if (!roomCode || !uid) return;
     stopUpdates.current = onSnapshot(doc(db, 'rooms', roomCode), (docSnap) => {
       if (!docSnap.exists()) {
-        alert("Realm dissolved.");
+        alert(say('realmDissolved'));
         exitRoom();
         return;
       }
@@ -67,7 +72,7 @@ export default function App() {
       else exitRoom();
     }, (e) => {
       console.error(e);
-      alert('Could not open the realm. Please try again.');
+      alert(say('realmOpenFailed'));
       exitRoom();
     });
     return stopUpdates.current;
@@ -75,6 +80,7 @@ export default function App() {
 
   const renderScreen = () => {
     if (user === undefined) return <Loading />;
+    if (currentView === 'ABOUT' && !roomCode) return <About setView={setCurrentView} />;
     if (!user) return <Home setView={setCurrentView} user={null} setUser={setUser} />;
     if (roomCode) {
       if (!roomData) return <Loading />;

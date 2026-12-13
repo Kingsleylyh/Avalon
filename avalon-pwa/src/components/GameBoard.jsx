@@ -30,16 +30,16 @@ const ROLE_IMAGES = {
 // ── Role info ─────────────────────────────────────────────────────────────────
 function getRoleInfo(role) {
   const map = {
-    'Merlin':                  { title:'Merlin',            color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.6)]',  badge:'🔮', description:'You know all Evil agents — except Mordred, if he is in play. Guide the Good side without revealing yourself.' },
-    'Percival':                { title:'Percival',          color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.6)]',  badge:'🛡️', description:'You can see Merlin. If Morgana is in play, she looks the same to you. Protect the real Merlin.' },
-    'Loyal Servant of Arthur': { title:'Loyal Servant',     color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.4)]',  badge:'⚔️', description:'You have no special knowledge. Use your wits to find the Evil agents.' },
-    'Servant':                 { title:'Loyal Servant',     color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.4)]',  badge:'⚔️', description:'You have no special knowledge. Use your wits to find the Evil agents.' },
-    'Assassin':                { title:'Assassin',          color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🗡️', description:"You know your Evil allies. If Good succeeds 3 quests, you get one chance to assassinate Merlin." },
-    'Morgana':                 { title:'Morgana',           color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🌙', description:'You appear as Merlin to Percival. Mislead Good while coordinating with your Evil allies.' },
-    'Mordred':                 { title:'Mordred',           color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'💀', description:'Merlin cannot see you. You know your Evil allies. Stay hidden and sow chaos.' },
-    'Oberon':                  { title:'Oberon',            color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'👁️', description:'You are hidden from your Evil allies and they from you. Merlin can see you. Act alone.' },
-    'Minion of Mordred':       { title:'Minion of Mordred', color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🩸', description:"You know your Evil allies. Sabotage quests and protect Merlin's secret." },
-    'Minion':                  { title:'Minion of Mordred', color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🩸', description:"You know your Evil allies. Sabotage quests and protect Merlin's secret." },
+    'Merlin':                  { title:'role_Merlin',            color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.6)]',  badge:'🔮', description:'roleDesc_Merlin' },
+    'Percival':                { title:'role_Percival',          color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.6)]',  badge:'🛡️', description:'roleDesc_Percival' },
+    'Loyal Servant of Arthur': { title:'roleTitle_Servant',     color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.4)]',  badge:'⚔️', description:'roleDesc_Servant' },
+    'Servant':                 { title:'roleTitle_Servant',     color:'text-blue-300', border:'border-blue-400', glow:'shadow-[0_0_20px_rgba(59,130,246,0.4)]',  badge:'⚔️', description:'roleDesc_Servant' },
+    'Assassin':                { title:'role_Assassin',          color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🗡️', description:'roleDesc_Assassin' },
+    'Morgana':                 { title:'role_Morgana',           color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🌙', description:'roleDesc_Morgana' },
+    'Mordred':                 { title:'role_Mordred',           color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'💀', description:'roleDesc_Mordred' },
+    'Oberon':                  { title:'role_Oberon',            color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'👁️', description:'roleDesc_Oberon' },
+    'Minion of Mordred':       { title:'roleTitle_Minion', color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🩸', description:'roleDesc_Minion' },
+    'Minion':                  { title:'roleTitle_Minion', color:'text-red-400',  border:'border-red-600',  glow:'shadow-[0_0_20px_rgba(220,38,38,0.7)]',   badge:'🩸', description:'roleDesc_Minion' },
   };
   return map[role] || { title:role, color:'text-stone-300', border:'border-stone-500', glow:'', badge:'❓', description:'' };
 }
@@ -89,6 +89,7 @@ const GLOBAL_STYLES = `
 // `selected`  — this card is currently highlighted (first tap)
 // `confirmed` — another card (or this one on second tap) was confirmed
 function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, confirmed, size = 'md' }) {
+  const { t } = useLanguage();
   const [flipped, setFlipped] = useState(false);
 
   // Auto-flip after 500ms on mount
@@ -133,7 +134,7 @@ function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, c
       <div className="flex items-center justify-center" style={{ height: 32, marginTop: 8 }}>
         <span className={`text-[10px] font-black uppercase tracking-widest transition-colors text-center leading-tight
           ${selected ? 'text-[#e9c062]' : 'text-[#a8997a]'}`}>
-          {selected ? 'Tap again\nto confirm' : label}
+          {selected ? t('tapToConfirm') : label}
         </span>
       </div>
     </div>
@@ -144,6 +145,7 @@ function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, c
 // choices: [{ frontSrc, label, value }]
 // Owns the selectedValue so that picking one card deselects the other.
 function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) {
+  const { t } = useLanguage();
   const [selectedValue, setSelectedValue] = useState(null);
   const [confirmedValue, setConfirmedValue] = useState(null);
 
@@ -179,7 +181,7 @@ function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) 
           </div>
         ))}
       </div>
-      <p className="text-[#a8997a] text-xs mt-6">Tap once to select · Tap again to confirm</p>
+      <p className="text-[#a8997a] text-xs mt-6">{t('tapHint')}</p>
     </div>
   );
 }
@@ -187,11 +189,12 @@ function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function GameBoard(props) {
   const { roomData, playerName } = props;
+  const { t } = useLanguage();
   if (!roomData?.players?.length) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-[#0a0f16]">
         <div className="w-12 h-12 border-4 border-stone-700 border-t-[#e9c062] rounded-full animate-spin mb-4" />
-        <p className="font-engraved font-bold text-[#e9c062] motion-safe:animate-pulse">Rejoining Realm…</p>
+        <p className="font-engraved font-bold text-[#e9c062] motion-safe:animate-pulse">{t('rejoining')}</p>
       </div>
     );
   }
@@ -200,8 +203,8 @@ export default function GameBoard(props) {
   if (!me) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-[#0a0f16] px-6 text-center">
-        <p className="text-red-300 font-black uppercase tracking-widest mb-2">Player not found</p>
-        <p className="text-stone-400 text-sm">We’re waiting for your seat to sync back into the room.</p>
+        <p className="text-red-300 font-black uppercase tracking-widest mb-2">{t('playerNotFound')}</p>
+        <p className="text-stone-400 text-sm">{t('seatSyncing')}</p>
       </div>
     );
   }
@@ -211,6 +214,9 @@ export default function GameBoard(props) {
 
 function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const { t } = useLanguage();
+  // Fills a wording's {slots} with highlighted values, such as player names
+  const rich = (key, vars) => t(key).split(/\{(\w+)\}/).map((part, i) =>
+    i % 2 ? <span key={i} className="text-[#e9c062] font-bold">{vars[part]}</span> : part);
   const { settings, status } = roomData;
   const isHost          = me.isHost;
   const leaderName      = roomData.players[roomData.leaderIndex].name;
@@ -223,6 +229,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   const { knownEvil, knownBlue } = computeKnowledge(me, roomData.players);
   const hasSpecialRules = settings.ladyOfTheLake || settings.targeting;
   const isLady          = roomData.ladyHolder === playerName;
+  const ladySide        = roomData.players.find(p => p.name === roomData.ladyTarget)?.side;
   // Players I can pick on the board right now, outside team building
   const isStriker = status === 'ASSASSIN' && striker(roomData) === playerName;
   const targets = isStriker ? assassinTargets(roomData)
@@ -337,11 +344,11 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   };
 
   const endGame = () => {
-    if (status !== 'GAME_OVER' && !confirm('End this game for everyone? It can’t be resumed.')) return;
+    if (status !== 'GAME_OVER' && !confirm(t('endGameConfirm'))) return;
     onLeave();
     deleteDoc(doc(db, 'rooms', roomCode)).catch((e) => {
       console.error(e);
-      alert('Could not end the game. Check your connection and try again.');
+      alert(t('endGameFailed'));
     });
   };
 
@@ -398,11 +405,11 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           style={{ transform: `translate(${x}px, ${y}px)` }}
         >
           {isLeaderIcon && <div className="absolute -top-4 text-xl z-20">👑</div>}
-          {roomData.ladyHolder === p.name && <div className="absolute -top-3 -left-2 text-lg z-20" role="img" aria-label="Holds the Lady of the Lake">💧</div>}
+          {roomData.ladyHolder === p.name && <div className="absolute -top-3 -left-2 text-lg z-20" role="img" aria-label={t('holdsLady')}>💧</div>}
 
           {isDisconnected && (
             <div className="absolute -top-4 -right-2 z-20 text-[9px] font-black uppercase tracking-widest text-red-300 bg-red-950/80 border border-red-500 rounded px-1.5 py-0.5">
-              Left
+              {t('leftBadge')}
             </div>
           )}
 
@@ -432,12 +439,12 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       const cur = currentRound === i + 1;
       if (res === 'Success') return (
         <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.6)] ${cur ? 'ring-2 ring-[#e9c062] motion-safe:animate-pulse' : ''}`}>
-          <img src="/BlueIndicator.png" alt="Success" className="w-full h-full object-cover" />
+          <img src="/BlueIndicator.png" alt={t('Success')} className="w-full h-full object-cover" />
         </div>
       );
       if (res === 'Fail') return (
         <div key={i} className={`w-8 h-8 rounded-full overflow-hidden border-2 border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.6)] ${cur ? 'ring-2 ring-[#e9c062] motion-safe:animate-pulse' : ''}`}>
-          <img src="/RedIndicator.png" alt="Fail" className="w-full h-full object-cover" />
+          <img src="/RedIndicator.png" alt={t('Fail')} className="w-full h-full object-cover" />
         </div>
       );
       return (
@@ -460,15 +467,15 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           <div className="flex flex-col justify-center flex-1 min-w-0">
             <div className="flex items-center gap-1 mb-1">
               <span className="text-lg">{info.badge}</span>
-              <span className={`font-engraved font-bold text-lg ${info.color}`}>{info.title}</span>
+              <span className={`font-engraved font-bold text-lg ${info.color}`}>{t(info.title)}</span>
             </div>
-            <p className="text-[#d8c69a] text-xs leading-relaxed">{info.description}</p>
+            <p className="text-[#d8c69a] text-xs leading-relaxed">{t(info.description)}</p>
           </div>
         </div>
         {highlighted.length > 0 && (
           <div className="mb-3">
             <p className="text-xs text-[#a8997a] font-semibold mb-2">
-              {me.role !== 'Percival' ? 'Known to you:' : highlighted.length > 1 ? 'Merlin & Morgana (cannot tell which):' : 'Merlin:'}
+              {t(me.role !== 'Percival' ? 'knownToYou' : highlighted.length > 1 ? 'merlinOrMorgana' : 'merlinIs')}
             </p>
             <div className="flex flex-wrap gap-2">
               {highlighted.map(p => {
@@ -486,10 +493,10 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           </div>
         )}
         {hasAcknowledged ? (
-          <p className="text-[#a8997a] text-sm italic text-center mt-1">Awaiting other knights…</p>
+          <p className="text-[#a8997a] text-sm italic text-center mt-1">{t('awaitingKnights')}</p>
         ) : (
           <button onClick={() => play(ackRole)} className={`btn-game ${me.side === 'Evil' ? 'btn-game-danger' : 'btn-game-secondary'}`}>
-            I Understand
+            {t('iUnderstand')}
           </button>
         )}
       </div>
@@ -503,7 +510,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     return (
       <div className="w-full text-center">
         <p className="text-sm mb-2">
-          Team: <span className="text-[#e9c062] font-bold">{(roomData.proposedTeam || []).join(', ')}</span>
+          {rich('teamLabel', { team: (roomData.proposedTeam || []).join(', ') })}
         </p>
         <div className="flex flex-wrap justify-center gap-1 mb-3">
           {roomData.players.map(p => {
@@ -517,7 +524,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
             );
           })}
         </div>
-        <p className="text-[#a8997a] text-xs">{castCount}/{playing} votes cast</p>
+        <p className="text-[#a8997a] text-xs">{t('votesCast', { n: castCount, total: playing })}</p>
       </div>
     );
   };
@@ -527,7 +534,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     const team = roomData.proposedTeam || [];
     return (
       <div className="w-full text-center">
-        <p className="text-sm mb-2">Quest {currentRound} is underway…</p>
+        <p className="text-sm mb-2">{t('questUnderway', { n: currentRound })}</p>
         <div className="flex flex-wrap justify-center gap-1">
           {team.map(name => {
             const done = roomData.questSubmitted.includes(name);
@@ -541,7 +548,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           })}
         </div>
         <p className="text-[#a8997a] text-xs mt-2">
-          {(roomData.questCards || []).length}/{requiredKnights} cards submitted
+          {t('cardsSubmitted', { n: (roomData.questCards || []).length, total: requiredKnights })}
         </p>
       </div>
     );
@@ -555,25 +562,25 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     return (
       <div className="absolute inset-0 z-40 flex flex-col items-center justify-center p-5 wipe-in"
            style={{ background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(6px)' }}>
-        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">Votes Revealed</h2>
+        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">{t('votesRevealed')}</h2>
         <p className={`font-engraved font-bold text-lg mb-4 ${voteSummary.approved ? 'text-blue-300' : 'text-red-400'}`}>
-          Team {voteSummary.approved ? 'approved' : 'rejected'}
+          {t(voteSummary.approved ? 'teamApproved' : 'teamRejected')}
         </p>
         {/* Tally */}
         <div className="flex gap-10 mb-5">
           <div className="flex flex-col items-center gap-1">
             <div className="w-14 h-14 rounded-xl overflow-hidden border-2 border-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.5)]">
-              <img src="/Accept.png" alt="Approve" className="w-full h-full object-cover" />
+              <img src="/Accept.png" alt={t('Approve')} className="w-full h-full object-cover" />
             </div>
             <span className="text-blue-400 font-black text-2xl">{approveCount}</span>
-            <span className="text-[#a8997a] text-xs">Approve</span>
+            <span className="text-[#a8997a] text-xs">{t('Approve')}</span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <div className="w-14 h-14 rounded-xl overflow-hidden border-2 border-red-500 shadow-[0_0_12px_rgba(220,38,38,0.5)]">
-              <img src="/Reject.png" alt="Reject" className="w-full h-full object-cover" />
+              <img src="/Reject.png" alt={t('Reject')} className="w-full h-full object-cover" />
             </div>
             <span className="text-red-400 font-black text-2xl">{rejectCount}</span>
-            <span className="text-[#a8997a] text-xs">Reject</span>
+            <span className="text-[#a8997a] text-xs">{t('Reject')}</span>
           </div>
         </div>
         {/* Per-player */}
@@ -586,18 +593,18 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                 <span className="text-[#f0dca8] font-semibold text-sm">{p.name}</span>
                 <div className="flex items-center gap-1.5">
                   <div className={`w-6 h-6 rounded overflow-hidden border ${approved ? 'border-blue-500' : 'border-red-600'}`}>
-                    <img src={approved ? '/Accept.png' : '/Reject.png'} alt={vote} className="w-full h-full object-cover" />
+                    <img src={approved ? '/Accept.png' : '/Reject.png'} alt={t(vote)} className="w-full h-full object-cover" />
                   </div>
-                  <span className={`text-xs font-bold ${approved ? 'text-blue-400' : 'text-red-400'}`}>{vote}</span>
+                  <span className={`text-xs font-bold ${approved ? 'text-blue-400' : 'text-red-400'}`}>{t(vote)}</span>
                 </div>
               </div>
             );
           })}
         </div>
         {isLeader ? (
-          <button onClick={() => play(ackVote)} className="btn-game max-w-xs">Continue</button>
+          <button onClick={() => play(ackVote)} className="btn-game max-w-xs">{t('continue')}</button>
         ) : (
-          <p className="text-sm text-center">Awaiting <span className="text-[#e9c062] font-bold">{leaderName}</span> to continue…</p>
+          <p className="text-sm text-center">{rich('awaitingLeader', { name: leaderName })}</p>
         )}
       </div>
     );
@@ -612,11 +619,11 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
     return (
       <div className="absolute inset-0 z-40 flex flex-col items-center justify-center px-4 wipe-in"
            style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(6px)' }}>
-        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">Quest {currentRound} Results</h2>
+        <h2 className="font-engraved font-bold text-[#e9c062] text-2xl mb-1">{t('questResults', { n: currentRound })}</h2>
         <p className="text-[#a8997a] text-sm mb-8">
           {allFlipped
-            ? (questResult === 'Success' ? '🛡️ Quest Succeeded!' : '⚔️ Quest Failed!')
-            : 'Revealing…'}
+            ? (questResult === 'Success' ? t('questSucceeded') : t('questFailed'))
+            : t('revealing')}
         </p>
 
         {/* Cards row */}
@@ -646,16 +653,16 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         {allFlipped && (
           <div className={`w-full max-w-xs text-center border-2 py-3 mb-5 font-engraved font-bold text-xl
             ${questResult === 'Success' ? 'bg-blue-900/60 border-blue-400 text-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.4)]' : 'bg-red-900/60 border-red-500 text-red-300 shadow-[0_0_20px_rgba(220,38,38,0.5)]'}`}>
-            {questResult === 'Success' ? '🛡️ Quest Succeeded!' : '⚔️ Quest Failed!'}
+            {questResult === 'Success' ? t('questSucceeded') : t('questFailed')}
           </div>
         )}
 
         {/* Continue / waiting */}
         {allFlipped && (
           iHaveAcked ? (
-            <p className="text-sm text-center">Waiting for others… <span className="text-[#a8997a]">{ackedCount}/{playing} ready</span></p>
+            <p className="text-sm text-center">{t('waitingOthers')} <span className="text-[#a8997a]">{t('nReady', { n: ackedCount, total: playing })}</span></p>
           ) : (
-            <button onClick={() => play(ackQuest)} className="btn-game max-w-xs">Continue</button>
+            <button onClick={() => play(ackQuest)} className="btn-game max-w-xs">{t('continue')}</button>
           )
         )}
       </div>
@@ -665,7 +672,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
   // ── Identity panel (game over) ────────────────────────────────────────────
   const renderIdentityRevealPanel = () => (
     <div className="mt-3">
-      <h3 className="font-engraved font-bold text-[#e9c062] text-base text-center mb-3">All Identities Revealed</h3>
+      <h3 className="font-engraved font-bold text-[#e9c062] text-base text-center mb-3">{t('identities')}</h3>
       <div className="flex flex-wrap justify-center gap-2">
         {roomData.players.map(p => {
           const img = ROLE_IMAGES[p.role] || '/avatars/Avatar.png';
@@ -676,7 +683,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                 <img src={img} alt={p.role} className="w-full h-full object-cover object-top" />
               </div>
               <span className="text-[11px] font-semibold text-[#f0dca8] mt-1 text-center leading-tight truncate w-full">{p.name}</span>
-              <span className={`text-[10px] font-bold truncate w-full text-center ${good ? 'text-blue-400' : 'text-red-400'}`}>{p.role}</span>
+              <span className={`text-[10px] font-bold truncate w-full text-center ${good ? 'text-blue-400' : 'text-red-400'}`}>{t(`role_${p.role}`)}</span>
             </div>
           );
         })}
@@ -699,8 +706,8 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="game-settings-title" className="panel-game w-full max-w-[320px] max-h-full overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 id="game-settings-title" className="title-game">Settings</h3>
-              <button onClick={() => setShowSettings(false)} aria-label="Close" className="icon-btn"><CloseIcon /></button>
+              <h3 id="game-settings-title" className="title-game">{t('settingsTitle')}</h3>
+              <button onClick={() => setShowSettings(false)} aria-label={t('close')} className="icon-btn"><CloseIcon /></button>
             </div>
             <div className="mb-6">
               <RoleList roles={settings.roles} />
@@ -711,12 +718,12 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
               )}
             </div>
             <button onClick={handleLeaveRealm} className="btn-game btn-game-secondary">
-              Leave Realm
+              {t('leaveRealm')}
             </button>
-            <p className="text-[#a8997a] text-xs mt-2 text-center">A bot plays your turns until you rejoin with the room code.</p>
+            <p className="text-[#a8997a] text-xs mt-2 text-center">{t('botNote')}</p>
             {isHost && (
               <button onClick={endGame} className="btn-game btn-game-danger mt-4">
-                End Game for Everyone
+                {t('endForEveryone')}
               </button>
             )}
           </div>
@@ -732,12 +739,12 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       {/* ── VOTING card-choice overlay (shown before voting) ── */}
       {roomData.status === 'VOTING' && !alreadyVoted && !showVoteReveal && (
         <CardChoiceOverlay
-          title="Cast Your Vote"
-          subtitle={`Quest ${currentRound} · Team: ${(roomData.proposedTeam || []).join(', ')}`}
+          title={t('castVote')}
+          subtitle={t('voteSubtitle', { n: currentRound, team: (roomData.proposedTeam || []).join(', ') })}
           size="md"
           choices={[
-            { frontSrc: '/Accept.png', label: 'Approve', value: 'Approve' },
-            { frontSrc: '/Reject.png', label: 'Reject',  value: 'Reject' },
+            { frontSrc: '/Accept.png', label: t('Approve'), value: 'Approve' },
+            { frontSrc: '/Reject.png', label: t('Reject'),  value: 'Reject' },
           ]}
           onChoice={value => play(castVote, value)}
         />
@@ -746,14 +753,14 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       {/* ── QUEST card-choice overlay (only for team members) ── */}
       {roomData.status === 'QUEST' && isOnQuestTeam && !alreadyQuested && !showQuestReveal && (
         <CardChoiceOverlay
-          title="Play Your Card"
-          subtitle="Choose wisely — your choice is secret"
+          title={t('playCard')}
+          subtitle={t('playCardHint')}
           size="lg"
           choices={
             me.side === 'Evil'
-              ? [{ frontSrc: '/Success.png', label: 'Success', value: 'Success' },
-                 { frontSrc: '/Fail.png',    label: 'Fail',    value: 'Fail' }]
-              : [{ frontSrc: '/Success.png', label: 'Success', value: 'Success' }]
+              ? [{ frontSrc: '/Success.png', label: t('Success'), value: 'Success' },
+                 { frontSrc: '/Fail.png',    label: t('Fail'),    value: 'Fail' }]
+              : [{ frontSrc: '/Success.png', label: t('Success'), value: 'Success' }]
           }
           onChoice={value => play(playQuestCard, value)}
         />
@@ -764,13 +771,13 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         <BackButton onClick={() => setShowSettings(true)} />
         <button
           onClick={() => navigator.clipboard.writeText(roomCode).then(() => setCopied(true), () => {})}
-          aria-label={`Room code ${roomCode}, tap to copy`}
+          aria-label={t('roomCodeCopy', { code: roomCode })}
           className="min-h-11 px-3 text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#e9c062]"
         >
           <span className="block font-engraved font-bold text-xl tracking-[0.25em] text-[#e9c062] leading-none">{roomCode}</span>
-          <span className="block text-[11px] text-[#a8997a]" aria-live="polite">{copied ? 'Copied!' : 'Tap to copy'}</span>
+          <span className="block text-[11px] text-[#a8997a]" aria-live="polite">{copied ? t('copied') : t('tapToCopy')}</span>
         </button>
-        <button onClick={() => setShowSettings(true)} aria-label="Settings" className="icon-btn"><SettingsIcon /></button>
+        <button onClick={() => setShowSettings(true)} aria-label={t('settingsTitle')} className="icon-btn"><SettingsIcon /></button>
       </div>
 
       {/* Circle arena */}
@@ -780,15 +787,15 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         {/* Centre HUD */}
         <div className="absolute flex flex-col items-center justify-center w-[180px]">
           <div className="flex space-x-1 mb-3">{renderMissionDots()}</div>
-          {failsNeeded(settings.playerCount, 4) === 2 && <span className="text-[11px] text-[#a8997a] mb-1">Quest 4 needs 2 Fails</span>}
+          {failsNeeded(settings.playerCount, 4) === 2 && <span className="text-[11px] text-[#a8997a] mb-1">{t('quest4Fails')}</span>}
           <div className="flex items-center space-x-1 mt-1">
             {[1,2,3,4,5].map(v => (
               <div key={v} className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${v <= roomData.voteTrack ? 'bg-red-700 text-white' : 'bg-[#2a1d12] text-[#a8997a]'}`}>{v}</div>
             ))}
           </div>
-          <span className="text-[11px] text-[#a8997a] mt-1">Rejected teams</span>
+          <span className="text-[11px] text-[#a8997a] mt-1">{t('rejectedTeams')}</span>
           <span className="font-engraved font-semibold text-sm text-[#e9c062] mt-2 text-center leading-tight">
-            {roomData.status.replace(/_/g, ' ').toLowerCase()}
+            {t(`status_${roomData.status}`)}
           </span>
         </div>
       </div>
@@ -807,7 +814,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
               <>
                 {settings.targeting && (
                   <div className="mb-3">
-                    <p className="label-game mb-1.5">Choose a quest</p>
+                    <p className="label-game mb-1.5">{t('chooseQuest')}</p>
                     <div className="flex gap-2">
                       {QUEST_SIZES[settings.playerCount].map((size, i) => (
                         <button
@@ -815,7 +822,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                           onClick={() => chooseQuest(i + 1)}
                           disabled={!questAvailable(roomData.missionResults, i + 1)}
                           aria-pressed={currentRound === i + 1}
-                          aria-label={`Quest ${i + 1}, ${size} knights`}
+                          aria-label={t('questOption', { n: i + 1, size })}
                           className="chip-game flex-1 font-engraved !text-base font-bold"
                         >
                           {i + 1}
@@ -824,16 +831,16 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                     </div>
                   </div>
                 )}
-                <p className="text-sm mb-3">Select <span className="text-[#e9c062] font-bold text-lg">{requiredKnights}</span> Knights for Quest {currentRound}.</p>
+                <p className="text-sm mb-3">{rich('selectKnights', { n: requiredKnights, q: currentRound })}</p>
                 <button
                   onClick={() => updateDoc(doc(db, 'rooms', roomCode), { status: 'VOTING', votes: {}, voteRevealed: false, voteAcks: [] })}
                   disabled={(roomData.proposedTeam || []).length !== requiredKnights}
                   className="btn-game">
-                  Propose Team ({(roomData.proposedTeam || []).length}/{requiredKnights})
+                  {t('proposeTeam', { n: (roomData.proposedTeam || []).length, total: requiredKnights })}
                 </button>
               </>
             ) : (
-              <p className="text-sm">Waiting for <span className="text-[#e9c062] font-bold">{leaderName}</span> to propose a team…</p>
+              <p className="text-sm">{rich('waitingForLeader', { name: leaderName })}</p>
             )}
           </div>
         )}
@@ -842,7 +849,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         {roomData.status === 'VOTING' && !showVoteReveal && (
           alreadyVoted
             ? renderVotingStatusStrip()
-            : <p className="text-sm text-center">Choose your vote above…</p>
+            : <p className="text-sm text-center">{t('chooseVoteAbove')}</p>
         )}
 
         {/* QUEST — bottom strip */}
@@ -850,36 +857,33 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
           isOnQuestTeam
             ? (alreadyQuested
                 ? renderQuestStatusStrip()
-                : <p className="text-sm text-center">Choose your card above…</p>)
+                : <p className="text-sm text-center">{t('chooseCardAbove')}</p>)
             : renderQuestStatusStrip()
         )}
 
         {status === 'LADY' && (
           <div className="text-center">
-            <h3 className="font-engraved font-bold text-lg text-sky-300 mb-2">Lady of the Lake</h3>
+            <h3 className="font-engraved font-bold text-lg text-sky-300 mb-2">{t('ladyTitle')}</h3>
             {!isLady ? (
               <p className="text-sm">
-                <span className="text-[#e9c062] font-bold">{roomData.ladyHolder}</span>
-                {roomData.ladyTarget
-                  ? <> is examining <span className="text-[#e9c062] font-bold">{roomData.ladyTarget}</span>…</>
-                  : ' is choosing a player to examine…'}
+                {rich(roomData.ladyTarget ? 'ladyExamining' : 'ladyChoosing', { holder: roomData.ladyHolder, target: roomData.ladyTarget })}
               </p>
             ) : roomData.ladyTarget ? (
               <>
                 <p className="text-lg mb-1">
-                  {roomData.ladyTarget} is{' '}
-                  {roomData.players.find(p => p.name === roomData.ladyTarget).side === 'Good'
-                    ? <span className="font-black text-blue-400">Good</span>
-                    : <span className="font-black text-red-400">Evil</span>}
+                  {rich('ladyResult', {
+                    name: roomData.ladyTarget,
+                    side: <span className={`font-black ${ladySide === 'Good' ? 'text-blue-400' : 'text-red-400'}`}>{t(ladySide)}</span>,
+                  })}
                 </p>
-                <p className="text-[#a8997a] text-sm mb-3">Only you can see this. Say what you like, but don’t show your screen.</p>
-                <button onClick={() => play(ladyPass)} className="btn-game">Pass the Lady on</button>
+                <p className="text-[#a8997a] text-sm mb-3">{t('ladyPrivate')}</p>
+                <button onClick={() => play(ladyPass)} className="btn-game">{t('passLady')}</button>
               </>
             ) : (
               <>
-                <p className="text-sm mb-3">Tap a player to secretly learn their loyalty.</p>
+                <p className="text-sm mb-3">{t('ladyTapHint')}</p>
                 <button onClick={confirmPick} disabled={!targets.includes(picked)} className="btn-game">
-                  {targets.includes(picked) ? `Examine ${picked}` : 'Examine'}
+                  {targets.includes(picked) ? t('examineName', { name: picked }) : t('examine')}
                 </button>
               </>
             )}
@@ -888,33 +892,33 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
         {roomData.status === 'ASSASSIN' && (
           <div className="text-center">
-            <h3 className="font-engraved font-bold text-lg text-red-400 mb-2">The Assassin Strikes</h3>
+            <h3 className="font-engraved font-bold text-lg text-red-400 mb-2">{t('assassinStrikes')}</h3>
             {isStriker
               ? <>
-                  <p className="text-sm mb-3">Tap the player you think is Merlin, then strike. You get one chance.</p>
+                  <p className="text-sm mb-3">{t('assassinHint')}</p>
                   <button onClick={confirmPick} disabled={!targets.includes(picked)} className="btn-game btn-game-danger">
-                    {targets.includes(picked) ? `Assassinate ${picked}` : 'Assassinate'}
+                    {targets.includes(picked) ? t('assassinateName', { name: picked }) : t('assassinate')}
                   </button>
                 </>
               : me.side === 'Evil'
-                ? <p className="text-[#d8c69a] text-sm italic">Discuss with your allies, then let the Assassin strike.</p>
-                : <p className="text-[#d8c69a] text-sm italic">Good has prevailed… but the Assassin lurks. Stay calm.</p>}
+                ? <p className="text-[#d8c69a] text-sm italic">{t('evilDiscuss')}</p>
+                : <p className="text-[#d8c69a] text-sm italic">{t('goodWait')}</p>}
           </div>
         )}
 
         {roomData.status === 'GAME_OVER' && (
           <div className="text-center">
             <h2 className={`font-engraved font-bold text-3xl mb-1 ${roomData.winner === 'Evil' ? 'text-red-400' : 'text-blue-300'}`}>
-              {roomData.winner} Wins!
+              {t('wins', { side: t(roomData.winner) })}
             </h2>
-            <p className="text-[#d8c69a] text-sm mb-2">{roomData.reason}</p>
+            <p className="text-[#d8c69a] text-sm mb-2">{t(roomData.reason)}</p>
             {renderIdentityRevealPanel()}
             <button onClick={handleLeaveRealm} className="btn-game btn-game-secondary mt-4">
-              Leave Realm
+              {t('leaveRealm')}
             </button>
             {isHost && (
               <button onClick={endGame} className="btn-game btn-game-danger mt-3">
-                Close Realm for Everyone
+                {t('closeForEveryone')}
               </button>
             )}
           </div>

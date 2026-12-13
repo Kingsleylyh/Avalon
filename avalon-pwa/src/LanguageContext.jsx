@@ -1,5 +1,5 @@
 import { createContext, useState, useContext, useEffect } from 'react';
-import { translations } from './translations';
+import { translate } from './translations';
 
 const LanguageContext = createContext();
 
@@ -14,7 +14,7 @@ export const LanguageProvider = ({ children }) => {
     localStorage.setItem('avalon_lang', language);
   }, [language]);
 
-  const t = (key) => translations[language][key] || key;
+  const t = (key, vars) => translate(language, key, vars);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
