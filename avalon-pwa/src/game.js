@@ -105,16 +105,16 @@ const post = (d, message) => ({ chat: [...(d.chat || []), { ...message, at: Date
 
 export const say = (d, name, text) => (text.trim() ? post(d, { name, text: text.trim().slice(0, 200) }) : null);
 
-export function join(d, name, id) {
+export function join(d, name, id, avatar = '/avatars/Avatar.png') {
   const seat = d.players.find(p => p.name === name);
   if (seat) {
     if (seat.id && seat.id !== id) throw new Error('Another account already has a seat with that name.');
-    const back = changePlayer(d, name, { isConnected: true, hasLeft: false });
+    const back = changePlayer(d, name, { avatar, isConnected: true, hasLeft: false });
     return seat.hasLeft ? { ...back, ...post(d, { name, kind: 'joined' }) } : back;
   }
   if (d.players.length >= d.settings.playerCount) throw new Error('The realm is already full!');
   return {
-    players: [...d.players, { name, id, isHost: false, isReady: false, hasAcknowledged: false, isConnected: true, hasLeft: false }],
+    players: [...d.players, { name, id, avatar, isHost: false, isReady: false, hasAcknowledged: false, isConnected: true, hasLeft: false }],
     ...post(d, { name, kind: 'joined' }),
   };
 }

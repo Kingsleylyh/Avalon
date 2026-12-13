@@ -13,7 +13,7 @@ export default function JoinRoom({ setView, user, setCode }) {
   const handleJoin = async (e) => {
     e.preventDefault();
     setIsProcessing(true);
-    if (await updateRoom(code, d => join(d, user.name, user.uid))) return setCode(code);
+    if (await updateRoom(code, d => join(d, user.name, user.uid, user.avatar))) return setCode(code);
     setIsProcessing(false);
   };
 

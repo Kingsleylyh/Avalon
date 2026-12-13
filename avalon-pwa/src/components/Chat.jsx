@@ -18,7 +18,7 @@ export default function Chat({ roomCode, roomData, playerName }) {
   const [seenAt, setSeenAt] = useState(lastAt);
   const [text, setText] = useState('');
   const listRef = useRef(null);
-  const hasLeft = (name) => roomData.players.find(p => p.name === name)?.hasLeft;
+  const seat = (name) => roomData.players.find(p => p.name === name);
 
   useEffect(() => {
     listRef.current?.scrollTo(0, listRef.current.scrollHeight);
@@ -67,7 +67,7 @@ export default function Chat({ roomCode, roomData, playerName }) {
               </li>
             ) : (
               <li key={i} className="flex gap-2.5">
-                <img src="/Avatar.png" alt="" className={`w-9 h-9 flex-shrink-0 rounded-full border-2 border-[#a8741f] object-cover ${hasLeft(m.name) ? 'grayscale' : ''}`} />
+                <img src={seat(m.name)?.avatar || '/avatars/Avatar.png'} alt="" className={`w-9 h-9 flex-shrink-0 rounded-full border-2 border-[#a8741f] object-cover ${seat(m.name)?.hasLeft ? 'grayscale' : ''}`} />
                 <div className="min-w-0">
                   <p className={`text-sm font-bold ${m.name === playerName ? 'text-[#fff0b8]' : 'text-[#e9c062]'}`}>{m.name}</p>
                   <p className="text-sm break-words">{m.text}</p>
@@ -86,7 +86,11 @@ export default function Chat({ roomCode, roomData, playerName }) {
               onChange={(e) => setText(e.target.value)}
               className="input-game !text-base !text-left flex-1 min-w-0"
             />
-            <button type="submit" disabled={!text.trim()} className="chip-game !px-4 font-engraved font-bold">Send</button>
+            <button type="submit" disabled={!text.trim()} aria-label="Send" className="chip-game !px-4">
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
+              </svg>
+            </button>
           </form>
         </section>
       )}

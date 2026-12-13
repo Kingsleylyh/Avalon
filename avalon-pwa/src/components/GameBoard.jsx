@@ -122,10 +122,10 @@ function ChoiceCard({ backSrc, frontSrc, label, onSelect, onConfirm, selected, c
           ${selected ? 'border-[#e9c062]' : 'border-[#5a3b12]'}
           ${flipped  ? 'flipped' : ''}`}>
           <div className="card-face card-back">
-            <img src={backSrc} alt="back" className="w-full h-full object-cover" />
+            <img src={backSrc} alt="" className="w-full h-full object-cover" />
           </div>
           <div className="card-face card-front">
-            <img src={frontSrc} alt="front" className="w-full h-full object-cover" />
+            <img src={frontSrc} alt="" className="w-full h-full object-cover" />
           </div>
         </div>
       </div>
@@ -167,7 +167,7 @@ function CardChoiceOverlay({ choices, onChoice, title, subtitle, size = 'md' }) 
         {choices.map((c, i) => (
           <div key={c.value} className="card-drop" style={{ animationDelay: `${i * 80}ms`, animationFillMode: 'both' }}>
             <ChoiceCard
-              backSrc="/Avatar.png"
+              backSrc="/avatars/Avatar.png"
               frontSrc={c.frontSrc}
               label={c.label}
               selected={selectedValue === c.value}
@@ -245,8 +245,9 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
 
   const hasAcknowledged = me.hasAcknowledged;
 
-  // Inject styles once
+  // Inject styles once, and fetch card art now so the reveal flips never show a blank card
   useEffect(() => {
+    ['/CardReveal.png', '/Success.png', '/Fail.png', '/Accept.png', '/Reject.png', '/avatars/Avatar.png'].forEach(src => { new Image().src = src; });
     if (document.getElementById('gb-styles')) return;
     const s = document.createElement('style');
     s.id = 'gb-styles';
@@ -377,9 +378,9 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
         glowClass = 'shadow-[0_0_10px_rgba(120,18,18,0.55)] grayscale';
       }
 
-      const avatarSrc = isSelf && hasAcknowledged ? (ROLE_IMAGES[me.role] || '/Avatar.png') : '/Avatar.png';
+      const avatarSrc = isSelf && hasAcknowledged ? (ROLE_IMAGES[me.role] || '/avatars/Avatar.png') : p.avatar || '/avatars/Avatar.png';
       const isTarget  = targets.includes(p.name);
-      const canTeam   = status === 'TEAM_PROPOSAL' && isLeader && !isDisconnected;
+      const canTeam   = status === 'TEAM_PROPOSAL' && isLeader;
       const isPicked  = isTarget && picked === p.name;
 
       return (
@@ -454,7 +455,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       <div className="flex flex-col overflow-y-auto">
         <div className="flex gap-3 mb-3">
           <div className={`flex-shrink-0 w-20 h-24 rounded-xl overflow-hidden border-2 ${info.border} ${info.glow}`}>
-            <img src={ROLE_IMAGES[me.role] || '/Avatar.png'} alt={me.role} className="w-full h-full object-cover object-top" />
+            <img src={ROLE_IMAGES[me.role] || '/avatars/Avatar.png'} alt={me.role} className="w-full h-full object-cover object-top" />
           </div>
           <div className="flex flex-col justify-center flex-1 min-w-0">
             <div className="flex items-center gap-1 mb-1">
@@ -475,7 +476,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                 return (
                   <div key={p.name} className="flex flex-col items-center">
                     <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${isEvil ? 'border-red-500 shadow-[0_0_10px_rgba(220,38,38,0.7)]' : 'border-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.7)]'}`}>
-                      <img src="/Avatar.png" alt={p.name} className="w-full h-full object-cover object-top" />
+                      <img src={p.avatar || '/avatars/Avatar.png'} alt={p.name} className="w-full h-full object-cover object-top" />
                     </div>
                     <span className={`text-[11px] font-bold mt-0.5 ${isEvil ? 'text-red-400' : 'text-blue-300'}`}>{p.name}</span>
                   </div>
@@ -630,10 +631,10 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
                     ? (isSuccess ? 'border-blue-400 shadow-[0_0_14px_rgba(59,130,246,0.7)] flipped' : 'border-red-500 shadow-[0_0_14px_rgba(220,38,38,0.8)] flipped')
                     : 'border-stone-600'}`}>
                   <div className="card-face card-back">
-                    <img src="/CardReveal.png" alt="back" className="w-full h-full object-cover" />
+                    <img src="/CardReveal.png" alt="" className="w-full h-full object-cover" />
                   </div>
                   <div className="card-face card-front">
-                    <img src={isSuccess ? '/Success.png' : '/Fail.png'} alt={card} className="w-full h-full object-cover" />
+                    <img src={isSuccess ? '/Success.png' : '/Fail.png'} alt="" className="w-full h-full object-cover" />
                   </div>
                 </div>
               </div>
@@ -667,7 +668,7 @@ function Board({ roomCode, roomData, playerName, onLeave, me }) {
       <h3 className="font-engraved font-bold text-[#e9c062] text-base text-center mb-3">All Identities Revealed</h3>
       <div className="flex flex-wrap justify-center gap-2">
         {roomData.players.map(p => {
-          const img = ROLE_IMAGES[p.role] || '/Avatar.png';
+          const img = ROLE_IMAGES[p.role] || '/avatars/Avatar.png';
           const good = p.side === 'Good';
           return (
             <div key={p.name} className="flex flex-col items-center w-14">

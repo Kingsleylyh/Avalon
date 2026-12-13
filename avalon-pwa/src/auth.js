@@ -3,8 +3,10 @@ import { auth } from './firebase';
 
 // Firebase accounts need an email, so each username gets a placeholder one that can never receive mail.
 // URL parsing turns any script into plain ASCII (加拉哈德 -> xn--yfr03c65q15c) and ignores upper/lower case.
+export const validName = (name) => /^[\p{L}\p{M}\p{N}]{2,12}$/u.test(name);
+
 export function usernameToEmail(username) {
-  if (!/^[\p{L}\p{M}\p{N}]{2,12}$/u.test(username)) return null;
+  if (!validName(username)) return null;
   try {
     return `${new URL(`http://${username}.avalon.debate`).hostname.split('.')[0]}@avalon.debate`;
   } catch {
@@ -41,4 +43,13 @@ export async function enterWithPassword(username, password, isNew) {
   }
 }
 
-export const toPlayer = (user) => (user?.displayName ? { uid: user.uid, name: user.displayName } : null);
+// The avatar lives in the account's photo URL; only our own pictures are accepted
+const avatarOf = (url) => {
+  try {
+    const path = new URL(url).pathname;
+    if (/^\/avatars\/\d+\.png$/.test(path)) return path;
+  } catch { /* no photo yet */ }
+  return '/avatars/Avatar.png';
+};
+
+export const toPlayer = (user) => (user?.displayName ? { uid: user.uid, name: user.displayName, avatar: avatarOf(user.photoURL) } : null);

@@ -6,6 +6,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { toPlayer } from './auth';
 import { bgm } from './music';
 import Home from './components/Home';
+import Profile from './components/Profile';
 import JoinRoom from './components/JoinRoom';
 import CreateRoom from './components/CreateRoom';
 import Lobby from './components/Lobby';
@@ -81,6 +82,7 @@ export default function App() {
       return <Room onLeave={exitRoom} roomCode={roomCode} roomData={roomData} playerName={user.name} />;
     }
     if (currentView === 'JOIN') return <JoinRoom setView={setCurrentView} user={user} setCode={setRoomCode} />;
+    if (currentView === 'PROFILE') return <Profile setView={setCurrentView} user={user} setUser={setUser} />;
     if (currentView === 'CREATE') return <CreateRoom setView={setCurrentView} user={user} setCode={setRoomCode} />;
     return <Home setView={setCurrentView} user={user} setUser={setUser} />;
   };

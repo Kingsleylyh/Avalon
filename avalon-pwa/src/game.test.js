@@ -146,6 +146,7 @@ test('leaving: lobby seats are freed, the host seat passes on, and the last one 
   let d = { status: 'LOBBY', settings: { playerCount: 5 }, players: [{ name: 'A', id: '1', isHost: true }] };
   assert.equal(g.leave(d, 'A'), g.DISSOLVE);
   d = apply(d, g.join(d, 'B', '2'));
+  assert.equal(d.players[1].avatar, '/avatars/Avatar.png');
   assert.throws(() => g.join(d, 'A', 'stranger'), /Another account/);
   d = apply(d, g.leave(d, 'A'));
   assert.deepEqual(d.players.map(p => [p.name, p.isHost]), [['B', true]]);
@@ -155,8 +156,9 @@ test('leaving: lobby seats are freed, the host seat passes on, and the last one 
   d = apply(d, g.leave(d, 'P0.x'));
   assert.deepEqual(d.players.map(p => p.isHost), [false, true, false, false, false]);
   assert.equal(d.status, 'TEAM_PROPOSAL');
-  d = apply(d, g.join(d, 'P0.x', 'P0.x'));
+  d = apply(d, g.join(d, 'P0.x', 'P0.x', '/avatars/3.png'));
   assert.equal(d.players[0].hasLeft, false);
+  assert.equal(d.players[0].avatar, '/avatars/3.png');
   for (const name of names(5).slice(0, 4)) d = apply(d, g.leave(d, name));
   assert.equal(g.leave(d, 'P4.x'), g.DISSOLVE);
 });

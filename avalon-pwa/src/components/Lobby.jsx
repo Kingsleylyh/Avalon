@@ -61,7 +61,7 @@ export default function Lobby({ roomCode, roomData, playerName, onLeave }) {
           <div key={p.name} className={`card-game aspect-square flex flex-col items-center justify-center p-2 relative ${p.isReady ? '!border-[#e9c062]' : ''}`}>
             {p.isHost && <span className="absolute top-1 left-1.5 text-[11px] font-bold text-[#e9c062]">Host</span>}
             {p.isReady && <span className="absolute top-1 right-1.5 text-[11px] font-bold text-emerald-400">Ready</span>}
-            <img src="/Avatar.png" alt="" className="w-12 h-12 rounded-full border-2 border-[#a8741f] mb-2 object-cover" />
+            <img src={p.avatar || '/avatars/Avatar.png'} alt="" className="w-12 h-12 rounded-full border-2 border-[#a8741f] mb-2 object-cover" />
             <span className="text-sm font-semibold truncate w-full text-center text-[#f0dca8]">{p.name}</span>
           </div>
         ))}

@@ -49,6 +49,14 @@ export default function Home({ setView, user, setUser }) {
         </div>
       </div>
 
+      {user && (
+        <button onClick={() => setView('PROFILE')} aria-label="Change avatar and name" className="icon-btn absolute top-3 left-3">
+          <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 3 4 6 2 11l3 1.5 1-2V21h12V10.5l1 2 3-1.5-2-5-5-3a3 3 0 0 1-6 0z" />
+          </svg>
+        </button>
+      )}
+
       <div className="absolute top-3 right-3">
         <Settings>
           {user && <button onClick={() => signOut(auth)} className="btn-game btn-game-danger">{t('signOut')}</button>}

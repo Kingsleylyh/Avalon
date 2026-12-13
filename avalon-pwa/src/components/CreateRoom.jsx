@@ -86,7 +86,7 @@ export default function CreateRoom({ setView, user, setCode }) {
         status:   'LOBBY',
         host:     user.name,
         settings: { playerCount, roles, ...special },
-        players:  [{ name: user.name, id: user.uid, isHost: true, isReady: false, hasAcknowledged: false, isConnected: true, hasLeft: false }],
+        players:  [{ name: user.name, id: user.uid, avatar: user.avatar, isHost: true, isReady: false, hasAcknowledged: false, isConnected: true, hasLeft: false }],
       });
       setCode(newCode);
     } catch (e) {
